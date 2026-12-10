@@ -1,0 +1,3009 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Sistema de Busca de CEP - consulta endereços por CEP ou por endereço (UF, cidade, rua) na API oficial Busca CEP dos Correios (DNE Corporativo).">
+<meta name="theme-color" content="#0a7d57">
+<title>Consultas Correios — IPEN</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230a7d57' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 10v6M2 10l10-5 10 5-10 5z'/%3E%3Cpath d='M6 12v5c3 3 9 3 12 0v-5'/%3E%3C/svg%3E">
+<style>
+/* ============================================================
+   BuscaCEP — Design System (tema claro/escuro)
+   ============================================================ */
+:root {
+  --bg: #f4f7f5;
+  --surface: #ffffff;
+  --surface-2: #eef3f0;
+  --border: #dbe5df;
+  --text: #17251f;
+  --muted: #5c6b63;
+  --primary: #0a7d57;
+  --primary-hover: #086a4a;
+  --primary-contrast: #ffffff;
+  --primary-soft: #e2f3ec;
+  --accent: #9a5b00;
+  --accent-soft: #fdf1dc;
+  --danger: #b3261e;
+  --danger-soft: #fdeceb;
+  --ok: #0a7d57;
+  --ring: rgba(10, 125, 87, .35);
+  --shadow: 0 1px 2px rgba(23,37,31,.05), 0 4px 16px rgba(23,37,31,.06);
+  --shadow-lg: 0 4px 12px rgba(23,37,31,.10), 0 12px 32px rgba(23,37,31,.12);
+  --radius: 14px;
+  --radius-sm: 10px;
+  --header-bg: rgba(255,255,255,.86);
+  --kbd-bg: #eef3f0;
+}
+[data-theme="dark"] {
+  --bg: #0c1511;
+  --surface: #121d17;
+  --surface-2: #182620;
+  --border: #24352d;
+  --text: #e8f1ec;
+  --muted: #93a89d;
+  --primary: #35b88a;
+  --primary-hover: #2ea67b;
+  --primary-contrast: #06231a;
+  --primary-soft: #14352a;
+  --accent: #e0a34e;
+  --accent-soft: #33291a;
+  --danger: #ef6c63;
+  --danger-soft: #3a1d1b;
+  --ok: #35b88a;
+  --ring: rgba(53, 184, 138, .4);
+  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 4px 16px rgba(0,0,0,.35);
+  --shadow-lg: 0 4px 12px rgba(0,0,0,.45), 0 12px 32px rgba(0,0,0,.5);
+  --header-bg: rgba(12,21,17,.86);
+  --kbd-bg: #182620;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+main { flex: 1 0 auto; width: 100%; }
+.container { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+a { color: var(--primary); }
+a:hover { text-decoration: underline; }
+:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; border-radius: 6px; }
+::selection { background: var(--primary); color: var(--primary-contrast); }
+.sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
+.skip-link { position:absolute; left:-999px; top:8px; background:var(--primary); color:var(--primary-contrast); padding:10px 16px; border-radius:8px; z-index:100; }
+.skip-link:focus { left:8px; }
+
+/* ---------- Header ---------- */
+.site-header {
+  position: sticky; top: 0; z-index: 40;
+  background: var(--header-bg);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+}
+.header-inner { display: flex; align-items: center; gap: 12px; padding: 12px 0; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; }
+.brand-badge {
+  width: 42px; height: 42px; border-radius: 12px; flex: 0 0 auto;
+  background: linear-gradient(135deg, var(--primary), #0b5c43);
+  display: grid; place-items: center; color: #fff;
+  box-shadow: var(--shadow);
+}
+[data-theme="dark"] .brand-badge { background: linear-gradient(135deg, #1d7a5b, #0c3f30); }
+.brand-name { font-size: 1.15rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
+.brand-sub { font-size: .74rem; color: var(--muted); line-height: 1.2; }
+.header-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.provider-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: .75rem; font-weight: 600;
+  background: var(--primary-soft); color: var(--primary);
+  border: 1px solid color-mix(in srgb, var(--primary) 25%, transparent);
+  padding: 5px 10px; border-radius: 999px; white-space: nowrap;
+}
+.provider-badge.correios { background: var(--accent-soft); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 30%, transparent); }
+
+/* ---------- Botões ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font: inherit; font-weight: 600; font-size: .92rem;
+  border: 1px solid transparent; border-radius: var(--radius-sm);
+  padding: 10px 18px; min-height: 44px; cursor: pointer;
+  transition: background .15s, border-color .15s, transform .06s, box-shadow .15s;
+  text-decoration: none; white-space: nowrap;
+}
+.btn:active { transform: translateY(1px); }
+.btn-primary { background: var(--primary); color: var(--primary-contrast); box-shadow: var(--shadow); }
+.btn-primary:hover { background: var(--primary-hover); }
+.btn-primary[disabled] { opacity: .55; cursor: not-allowed; }
+.btn-ghost { background: var(--surface); color: var(--text); border-color: var(--border); }
+.btn-ghost:hover { background: var(--surface-2); }
+.btn-icon {
+  width: 42px; min-height: 42px; padding: 0; border-radius: 12px;
+  background: var(--surface); color: var(--text); border: 1px solid var(--border);
+}
+.btn-icon:hover { background: var(--surface-2); }
+.btn-copy {
+  width: 34px; min-height: 34px; padding: 0; border-radius: 9px; flex: 0 0 auto;
+  display: inline-grid; place-items: center;
+  background: transparent; color: var(--muted); border: 1px solid var(--border); cursor: pointer;
+  transition: color .15s, background .15s, border-color .15s;
+}
+.btn-copy:hover { color: var(--primary); background: var(--primary-soft); border-color: var(--primary); }
+.btn-copy.ok { color: var(--ok); border-color: var(--ok); background: var(--primary-soft); }
+.btn-danger-ghost { background: transparent; color: var(--danger); border-color: color-mix(in srgb, var(--danger) 35%, transparent); }
+.btn-danger-ghost:hover { background: var(--danger-soft); }
+.btn-sm { padding: 7px 12px; min-height: 36px; font-size: .84rem; border-radius: 9px; }
+
+/* ---------- Hero ---------- */
+.hero { padding: 40px 0 10px; text-align: center; }
+.hero h1 { font-size: clamp(1.7rem, 4vw, 2.5rem); font-weight: 800; letter-spacing: -.03em; margin: 0 0 10px; }
+.hero h1 .grad { color: var(--primary); }
+.hero p { color: var(--muted); max-width: 620px; margin: 0 auto; font-size: 1rem; }
+.hero-stats { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+.stat-pill {
+  display: inline-flex; align-items: center; gap: 7px;
+  background: var(--surface); border: 1px solid var(--border);
+  padding: 6px 14px; border-radius: 999px; font-size: .82rem; color: var(--muted);
+  box-shadow: var(--shadow);
+}
+.stat-pill strong { color: var(--text); font-variant-numeric: tabular-nums; }
+
+/* ---------- Tabs ---------- */
+.tabs-wrap { margin-top: 26px; }
+.tabs { display: flex; gap: 4px; border-bottom: 2px solid var(--border); overflow-x: auto; }
+.tab-btn {
+  appearance: none; background: none; border: none; cursor: pointer;
+  font: inherit; font-weight: 600; font-size: .95rem; color: var(--muted);
+  padding: 12px 18px; border-bottom: 3px solid transparent; margin-bottom: -2px;
+  display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;
+  transition: color .15s, border-color .15s;
+}
+.tab-btn:hover { color: var(--text); }
+.tab-btn[aria-selected="true"] { color: var(--primary); border-bottom-color: var(--primary); }
+.tab-panel { padding-top: 22px; }
+.tab-panel[hidden] { display: none; }
+
+/* ---------- Formulários / campos ---------- */
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); box-shadow: var(--shadow); padding: 22px;
+}
+.search-grid { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: end; }
+.form-row { display: grid; gap: 12px; }
+.form-row[hidden] { display: none; }
+.form-row.cols-3 { grid-template-columns: 130px 1fr 1fr; }
+.form-row.cols-2 { grid-template-columns: 1fr 1fr; }
+.field { display: grid; gap: 6px; }
+.field label { font-size: .84rem; font-weight: 600; color: var(--muted); }
+.field .hint { font-size: .76rem; color: var(--muted); }
+.input, select.input {
+  font: inherit; width: 100%; color: var(--text);
+  background: var(--surface); border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm); padding: 11px 14px; min-height: 46px;
+  transition: border-color .15s, box-shadow .15s;
+}
+.input::placeholder { color: color-mix(in srgb, var(--muted) 75%, transparent); }
+.input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 4px var(--ring); }
+.input.invalid { border-color: var(--danger); box-shadow: 0 0 0 4px color-mix(in srgb, var(--danger) 20%, transparent); }
+.input-mono { font-variant-numeric: tabular-nums; letter-spacing: .04em; font-weight: 600; font-size: 1.15rem; }
+.form-msg { min-height: 20px; font-size: .82rem; color: var(--danger); font-weight: 500; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.chips-title { font-size: .8rem; font-weight: 600; color: var(--muted); width: 100%; margin-bottom: -2px; }
+.chip {
+  font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer;
+  background: var(--surface-2); color: var(--text);
+  border: 1px solid var(--border); border-radius: 999px; padding: 6px 13px;
+  transition: background .15s, border-color .15s, color .15s;
+}
+.chip:hover { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+details.adv { margin-top: 14px; border: 1px dashed var(--border); border-radius: var(--radius-sm); padding: 12px 14px; background: var(--surface-2); }
+details.adv summary { cursor: pointer; font-size: .86rem; font-weight: 600; color: var(--muted); user-select: none; }
+details.adv[open] summary { margin-bottom: 12px; }
+details.adv .form-row { margin-bottom: 10px; }
+details.adv .form-row:last-child { margin-bottom: 0; }
+
+/* ---------- Resultados ---------- */
+#resultSection { margin-top: 22px; }
+.result-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.result-head h2 { font-size: 1.05rem; margin: 0; font-weight: 700; }
+.result-actions { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+.kv-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 14px; }
+.kv {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 10px 12px; min-width: 0;
+}
+.kv .kv-ico { color: var(--primary); flex: 0 0 auto; display: grid; place-items: center; }
+.kv .kv-body { min-width: 0; flex: 1; }
+.kv dt { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0; }
+.kv dd { margin: 1px 0 0; font-weight: 600; font-size: .95rem; overflow-wrap: anywhere; }
+.kv dd.empty { color: var(--muted); font-weight: 400; font-style: italic; }
+.kv.hl { background: var(--primary-soft); border-color: color-mix(in srgb, var(--primary) 35%, transparent); }
+.kv.hl dd { color: var(--primary); font-size: 1.05rem; font-variant-numeric: tabular-nums; letter-spacing: .03em; }
+.map-links { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+details.raw { margin-top: 14px; }
+details.raw summary { cursor: pointer; font-size: .84rem; font-weight: 600; color: var(--muted); }
+details.raw pre {
+  margin: 10px 0 0; padding: 14px; border-radius: var(--radius-sm);
+  background: var(--surface-2); border: 1px solid var(--border);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .8rem; line-height: 1.5; overflow: auto; max-height: 320px;
+  white-space: pre-wrap; word-break: break-word;
+}
+.badge { display:inline-flex; align-items:center; gap:5px; font-size:.74rem; font-weight:700; padding:4px 10px; border-radius:999px; }
+.badge.green { background: var(--primary-soft); color: var(--primary); }
+.badge.amber { background: var(--accent-soft); color: var(--accent); }
+
+/* ---------- Lista de resultados (busca por endereço) ---------- */
+.list-meta { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px; color: var(--muted); font-size:.86rem; }
+.addr-list { display: grid; gap: 10px; max-height: 480px; overflow-y: auto; padding: 2px; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.addr-list::-webkit-scrollbar { width: 8px; }
+.addr-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 8px; }
+.addr-item {
+  display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
+  font: inherit; cursor: pointer; color: var(--text);
+  background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+  padding: 12px 14px; transition: border-color .15s, background .15s, transform .06s;
+}
+.addr-item:hover { border-color: var(--primary); background: var(--primary-soft); }
+.addr-item .ai-ico { color: var(--primary); flex: 0 0 auto; }
+.addr-item .ai-body { min-width: 0; flex: 1; }
+.addr-item .ai-street { font-weight: 700; font-size: .95rem; overflow-wrap: anywhere; }
+.addr-item .ai-sub { font-size: .82rem; color: var(--muted); overflow-wrap: anywhere; }
+.addr-item .ai-cep { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--primary); white-space: nowrap; font-size: .95rem; }
+.pager { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 16px; }
+.pager .pg-info { font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* ---------- Recursos da API ---------- */
+.res-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.res-card h3 { margin: 0 0 4px; font-size: 1rem; }
+.res-card p.desc { margin: 0 0 14px; font-size: .84rem; color: var(--muted); }
+.endpoint-tag {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .72rem; background: var(--surface-2); border: 1px solid var(--border);
+  padding: 2px 8px; border-radius: 6px; color: var(--muted); display: inline-block; margin-bottom: 12px;
+}
+.range-table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+.range-table th, .range-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+.range-table th { font-size: .74rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.range-table td.mono { font-variant-numeric: tabular-nums; font-family: ui-monospace, Menlo, Consolas, monospace; }
+.loc-list { max-height: 260px; overflow-y: auto; display: grid; gap: 6px; padding-right: 4px; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.loc-item { display:flex; justify-content: space-between; gap: 10px; align-items: center; background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px; padding: 7px 12px; font-size: .86rem; }
+.loc-item .tipo { font-size: .72rem; color: var(--muted); font-weight: 600; }
+.api-note { display:flex; gap: 12px; align-items:flex-start; background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); border-radius: var(--radius-sm); padding: 14px 16px; }
+.api-note svg { color: var(--accent); flex: 0 0 auto; margin-top: 2px; }
+.api-note p { margin: 0; font-size: .88rem; }
+
+/* ---------- Histórico ---------- */
+.section-title { display: flex; align-items: center; gap: 10px; margin: 34px 0 14px; }
+.section-title h2 { font-size: 1.05rem; margin: 0; font-weight: 700; }
+.section-title .count { font-size: .74rem; background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; padding: 2px 9px; color: var(--muted); font-weight: 700; }
+.hist-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.hist-item {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  padding: 10px 12px; box-shadow: var(--shadow);
+}
+.hist-item button.hist-main { flex: 1; min-width: 0; background: none; border: none; font: inherit; color: inherit; text-align: left; cursor: pointer; padding: 0; }
+.hist-item .hi-label { font-weight: 700; font-size: .88rem; overflow-wrap: anywhere; }
+.hist-item .hi-sub { font-size: .74rem; color: var(--muted); }
+.hist-item .hi-type { font-size: .68rem; font-weight: 800; letter-spacing: .05em; color: var(--primary); text-transform: uppercase; }
+.hist-empty { color: var(--muted); font-size: .88rem; background: var(--surface-2); border: 1px dashed var(--border); border-radius: var(--radius-sm); padding: 18px; text-align: center; }
+
+/* ---------- Diálogo de configurações ---------- */
+dialog.settings {
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface); color: var(--text);
+  width: min(640px, calc(100vw - 32px)); max-height: min(86dvh, 780px);
+  padding: 0; box-shadow: var(--shadow-lg);
+}
+dialog.settings::backdrop { background: rgba(8,14,11,.55); backdrop-filter: blur(3px); }
+.dlg-head { display: flex; align-items: center; gap: 10px; padding: 18px 22px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--surface); z-index: 2; border-radius: var(--radius) var(--radius) 0 0; }
+.dlg-head h2 { margin: 0; font-size: 1.08rem; }
+.dlg-head .close { margin-left: auto; }
+.dlg-body { padding: 18px 22px 22px; overflow-y: auto; }
+.dlg-section { margin-bottom: 22px; }
+.dlg-section > h3 { font-size: .86rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; }
+.radio-cards { display: grid; gap: 10px; }
+.radio-card { display: flex; gap: 12px; align-items: flex-start; border: 1.5px solid var(--border); border-radius: var(--radius-sm); padding: 13px 14px; cursor: pointer; transition: border-color .15s, background .15s; }
+.radio-card:hover { background: var(--surface-2); }
+.radio-card:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); }
+.radio-card input { margin-top: 4px; accent-color: var(--primary); width: 16px; height: 16px; }
+.radio-card .rc-title { font-weight: 700; font-size: .92rem; }
+.radio-card .rc-desc { font-size: .8rem; color: var(--muted); }
+/* ---------- Passos do diálogo de credenciais ---------- */
+.step-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.step-num { width: 26px; height: 26px; border-radius: 999px; background: var(--primary); color: var(--primary-contrast); display: grid; place-items: center; font-weight: 800; font-size: .82rem; flex: 0 0 auto; }
+.step-head h4 { margin: 0; font-size: .96rem; }
+.step-head .step-hint { font-size: .76rem; color: var(--muted); margin-left: auto; text-align: right; }
+.field-help { font-size: .8rem; color: var(--muted); margin: 0 0 12px; }
+.field-help a { font-weight: 600; }
+.env-chip { display: inline-flex; align-items: center; gap: 7px; font-size: .8rem; font-weight: 700; background: var(--primary-soft); color: var(--primary); border: 1px solid color-mix(in srgb, var(--primary) 25%, transparent); padding: 6px 13px; border-radius: 999px; }
+.rc-title .badge { margin-left: 6px; vertical-align: 1px; }
+.rc-desc code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .76rem; background: var(--surface-2); border: 1px solid var(--border); border-radius: 5px; padding: 0 5px; }
+/* ---------- Resultado do teste de conexão ---------- */
+.test-out { display: none; gap: 10px; align-items: flex-start; border-radius: var(--radius-sm); padding: 12px 14px; font-size: .86rem; margin-top: 12px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); line-height: 1.5; }
+.test-out.show { display: flex; }
+.test-out.ok { background: var(--primary-soft); border-color: color-mix(in srgb, var(--primary) 35%, transparent); color: var(--primary); }
+.test-out.err { background: var(--danger-soft); border-color: color-mix(in srgb, var(--danger) 35%, transparent); color: var(--danger); }
+.test-out svg { flex: 0 0 auto; margin-top: 2px; }
+.test-out .st-title { font-weight: 700; display: block; }
+.notice-cors { font-size: .8rem; color: var(--muted); background: var(--surface-2); border: 1px dashed var(--border); border-radius: 9px; padding: 10px 12px; }
+/* ---------- Guia rápido e exemplos de gateway ---------- */
+.mini-guide { margin: 10px 0 0; padding-left: 20px; font-size: .8rem; color: var(--muted); }
+.mini-guide li { margin: 3px 0; }
+.mini-guide li::marker { color: var(--primary); font-weight: 700; }
+.gw-example { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; margin-top: 10px; }
+.gw-example .gw-head { display: flex; align-items: center; gap: 10px; font-size: .86rem; margin-bottom: 8px; }
+.gw-example .gw-head .btn-copy { margin-left: auto; }
+.gw-example pre {
+  margin: 0; padding: 12px; border-radius: 8px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .76rem; line-height: 1.55; overflow: auto; max-height: 260px; white-space: pre;
+}
+.gw-example .hint { display: block; margin-top: 8px; }
+/* ---------- Passo 3: conexão / proxy local ---------- */
+.btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn-row .input { min-width: 0; }
+.px-block { margin-top: 12px; }
+.px-block[hidden] { display: none; }
+.dl-btns { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 10px; }
+.mini-guide code, .px-out code, .notice-cors code, .hint code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .76rem; background: var(--surface-2); border: 1px solid var(--border); border-radius: 5px; padding: 0 5px; }
+.px-out { display: flex; gap: 10px; align-items: flex-start; border-radius: var(--radius-sm); padding: 10px 12px; font-size: .84rem; border: 1px solid var(--border); background: var(--surface-2); line-height: 1.5; }
+.px-out[hidden] { display: none; }
+.px-out.ok { background: var(--primary-soft); border-color: color-mix(in srgb, var(--primary) 35%, transparent); color: var(--primary); }
+.px-out.fail { background: var(--danger-soft); border-color: color-mix(in srgb, var(--danger) 35%, transparent); color: var(--danger); }
+.px-out svg { flex: 0 0 auto; margin-top: 2px; }
+.dlg-foot { display: flex; gap: 10px; justify-content: flex-end; padding: 14px 22px; border-top: 1px solid var(--border); position: sticky; bottom: 0; background: var(--surface); }
+
+/* ---------- Estados / loaders ---------- */
+.skeleton { position: relative; overflow: hidden; background: var(--surface-2); border-radius: 8px; min-height: 14px; }
+.skeleton::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--text) 8%, transparent), transparent); animation: shimmer 1.4s infinite; }
+@keyframes shimmer { 100% { transform: translateX(100%); } }
+.sk-card { display: grid; gap: 10px; }
+.status {
+  display: flex; gap: 12px; align-items: flex-start;
+  border-radius: var(--radius-sm); padding: 14px 16px; font-size: .92rem;
+  border: 1px solid var(--border); background: var(--surface-2);
+}
+.status.error { background: var(--danger-soft); border-color: color-mix(in srgb, var(--danger) 35%, transparent); color: var(--danger); }
+.status.info { background: var(--primary-soft); border-color: color-mix(in srgb, var(--primary) 30%, transparent); color: var(--primary); }
+.status svg { flex: 0 0 auto; margin-top: 2px; }
+.status .st-title { font-weight: 700; display: block; }
+.spin { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------- Toasts ---------- */
+.toast-stack { position: fixed; right: 16px; bottom: 16px; display: grid; gap: 8px; z-index: 90; max-width: min(380px, calc(100vw - 32px)); }
+.toast {
+  display: flex; align-items: flex-start; gap: 10px;
+  background: var(--surface); color: var(--text);
+  border: 1px solid var(--border); border-left: 4px solid var(--primary);
+  border-radius: 12px; box-shadow: var(--shadow-lg);
+  padding: 12px 14px; font-size: .88rem; font-weight: 500;
+  animation: toastIn .25s ease;
+}
+.toast.err { border-left-color: var(--danger); }
+.toast svg { flex: 0 0 auto; margin-top: 1px; color: var(--primary); }
+.toast.err svg { color: var(--danger); }
+@keyframes toastIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.toast.hide { opacity: 0; transform: translateY(6px); transition: all .25s; }
+
+/* ---------- Footer ---------- */
+.site-footer { flex-shrink: 0; margin-top: 48px; background: var(--surface); border-top: 1px solid var(--border); padding: 18px 0 calc(18px + env(safe-area-inset-bottom)); }
+.footer-inner { display: flex; align-items: center; gap: 8px 18px; flex-wrap: wrap; font-size: .8rem; color: var(--muted); }
+.footer-inner .sep { opacity: .5; }
+.footer-inner a { color: var(--muted); font-weight: 600; }
+.footer-inner a:hover { color: var(--primary); }
+
+/* ---------- Responsivo ---------- */
+@media (max-width: 760px) {
+  .kv-grid { grid-template-columns: 1fr; }
+  .search-grid { grid-template-columns: 1fr; }
+  .form-row.cols-3 { grid-template-columns: 1fr; }
+  .form-row.cols-2 { grid-template-columns: 1fr; }
+  .res-grid { grid-template-columns: 1fr; }
+  .hero { padding-top: 28px; }
+  .brand-sub { display: none; }
+  .provider-badge span.txt { display: none; }
+  .result-actions { margin-left: 0; width: 100%; }
+  .result-actions .btn { flex: 1; }
+  .hist-grid { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  html { scroll-behavior: auto; }
+}
+
+/* ---------- Interface simplificada ---------- */
+/* Recursos técnicos e alternativas de conexão ficam ocultos; mantidos no DOM
+   apenas para preservar compatibilidade com a lógica já existente. */
+#tabApi, #panelApi { display:none !important; }
+.settings .dlg-body > .dlg-section:first-child,
+.settings .dlg-body > .dlg-section:nth-child(2) .step-head,
+.settings .dlg-body > .dlg-section:nth-child(3) .step-head,
+.settings .dlg-body > .dlg-section:nth-child(4) { display:none !important; }
+.settings .dlg-body > .dlg-section:nth-child(3) { border:0; padding:0; margin:12px 0 0; }
+.settings .dlg-head h2 { font-size:1.05rem; }
+.settings .dlg-foot > span { display:none; }
+.settings .dlg-foot { justify-content:flex-end; }
+/* ---------- Redesign contemporâneo ---------- */
+:root {
+  --bg: #f3f6fb;
+  --surface: #ffffff;
+  --surface-2: #f3f6fa;
+  --border: #e2e8f0;
+  --text: #172338;
+  --muted: #68778d;
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --primary-contrast: #ffffff;
+  --primary-soft: #eaf1ff;
+  --accent: #b7791f;
+  --accent-soft: #fff6e5;
+  --ok: #15966a;
+  --ring: rgba(37,99,235,.22);
+  --shadow: 0 2px 8px rgba(28,45,75,.045), 0 10px 28px rgba(28,45,75,.045);
+  --shadow-lg: 0 18px 55px rgba(15,29,54,.22);
+  --radius: 20px;
+  --radius-sm: 13px;
+  --header-bg: rgba(255,255,255,.88);
+  --kbd-bg: #f3f6fa;
+}
+[data-theme="dark"] {
+  --bg: #0d1524;
+  --surface: #141f32;
+  --surface-2: #1a2940;
+  --border: #293a54;
+  --text: #edf3fc;
+  --muted: #9aabc2;
+  --primary: #72a3ff;
+  --primary-hover: #8ab2ff;
+  --primary-contrast: #0b1930;
+  --primary-soft: #1d3458;
+  --accent: #f0bd67;
+  --accent-soft: #3a2e1c;
+  --ok: #50d2a2;
+  --ring: rgba(114,163,255,.28);
+  --shadow: 0 2px 10px rgba(0,0,0,.2), 0 12px 30px rgba(0,0,0,.12);
+  --shadow-lg: 0 18px 55px rgba(0,0,0,.45);
+  --header-bg: rgba(13,21,36,.88);
+  --kbd-bg: #1a2940;
+}
+body {
+  background:
+    radial-gradient(ellipse at 12% 5%, rgba(37,99,235,.075), transparent 34rem),
+    radial-gradient(ellipse at 88% 18%, rgba(14,165,150,.055), transparent 30rem),
+    var(--bg);
+  letter-spacing: -.008em;
+}
+.container { max-width: 1000px; }
+.site-header { border-bottom-color: color-mix(in srgb, var(--border) 75%, transparent); }
+.header-inner { padding: 15px 0; }
+.brand-badge { width: 46px; height: 46px; border-radius: 15px; background: linear-gradient(145deg,#3978f6,#1746b5); box-shadow: 0 7px 18px rgba(37,99,235,.23); }
+.brand-name { font-size: 1.22rem; letter-spacing: -.045em; }
+.brand-sub { font-size: .76rem; }
+.provider-badge { background: var(--primary-soft); color: var(--primary); border: 1px solid color-mix(in srgb,var(--primary) 18%,transparent); padding: 7px 12px; }
+.provider-badge.correios { background: var(--accent-soft); color: var(--accent); border-color: color-mix(in srgb,var(--accent) 22%,transparent); }
+.btn { border-radius: 13px; font-weight: 700; }
+.btn-primary { background: linear-gradient(135deg,#3478f6,#2458d6); box-shadow: 0 7px 16px rgba(37,99,235,.2); }
+.btn-primary:hover { background: linear-gradient(135deg,#2869e8,#1e4fc5); }
+.btn-icon { width: 44px; min-height: 44px; border-radius: 14px; }
+.hero { position: relative; padding: 58px 0 22px; }
+.hero h1 { font-size: clamp(2rem,5vw,3.15rem); line-height: 1.08; letter-spacing: -.055em; font-weight: 850; margin-bottom: 15px; }
+.hero h1 .grad { color: transparent; background: linear-gradient(100deg,#2563eb 10%,#0f9d91 90%); background-clip: text; -webkit-background-clip: text; }
+.hero p { max-width: 610px; font-size: .98rem; line-height: 1.7; }
+.hero-stats { margin-top: 23px; gap: 9px; }
+.stat-pill { border-radius: 12px; padding: 8px 13px; box-shadow: none; background: color-mix(in srgb,var(--surface) 88%,transparent); font-size: .78rem; }
+.tabs-wrap { margin-top: 25px; }
+.tabs { width: fit-content; max-width: 100%; margin: 0 auto; padding: 5px; gap: 5px; border: 1px solid var(--border); border-radius: 15px; background: var(--surface); box-shadow: var(--shadow); overflow-x: auto; }
+.tab-btn { border: 0; border-radius: 11px; margin: 0; padding: 11px 17px; font-size: .88rem; }
+.tab-btn[aria-selected="true"] { color: #fff; background: linear-gradient(135deg,#3478f6,#2458d6); box-shadow: 0 4px 12px rgba(37,99,235,.2); }
+.tab-btn:hover:not([aria-selected="true"]) { background: var(--surface-2); }
+.tab-panel { padding-top: 17px; }
+.card { border-radius: 21px; padding: clamp(19px,3vw,30px); border-color: color-mix(in srgb,var(--border) 85%,transparent); box-shadow: 0 12px 36px rgba(25,45,80,.065); }
+.field label { color: var(--text); font-size: .84rem; font-weight: 700; }
+.input, select.input { border-radius: 13px; min-height: 50px; padding: 12px 15px; background: var(--surface-2); border-color: var(--border); }
+.input:focus { background: var(--surface); }
+.input-mono { font-size: 1.25rem; letter-spacing: .075em; }
+.btn-primary { min-height: 50px; padding-inline: 22px; }
+.chips { margin-top: 20px; gap: 9px; }
+.chips-title { color: var(--muted); font-weight: 700; }
+.chip { padding: 8px 13px; border-radius: 10px; background: var(--surface-2); border-color: transparent; }
+.chip:hover { background: var(--primary-soft); }
+details.adv { border-style: solid; background: var(--surface-2); border-radius: 13px; }
+#resultSection { margin-top: 25px; }
+.kv, .addr-item, .hist-item { border-radius: 13px; }
+.hist-item { box-shadow: none; padding: 13px 15px; }
+.section-title { margin-top: 38px; }
+.site-footer { margin-top: 55px; background: transparent; border-top-color: var(--border); }
+dialog.settings { border-radius: 22px; }
+.dlg-head { padding: 20px 24px; }
+.dlg-body { padding: 22px 24px; }
+.dlg-foot { padding: 16px 24px; }
+#cfgToken { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+@media (max-width:760px) {
+  .hero { padding-top: 40px; }
+  .hero h1 { font-size: clamp(1.9rem,9vw,2.5rem); }
+  .tabs { width: 100%; justify-content: stretch; }
+  .tab-btn { flex: 1 0 auto; justify-content: center; padding: 10px 12px; }
+  .hero-stats { gap: 7px; }
+  .stat-pill { font-size: .73rem; }
+  .card { border-radius: 17px; }
+}
+
+
+/* ---------- Rastreamento ---------- */
+.ta { min-height: 92px; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .03em; }
+.rt-opts { display: flex; gap: 14px; align-items: end; flex-wrap: wrap; margin-top: 12px; }
+.rt-opts .field { min-width: 220px; }
+.rt-obj { margin-bottom: 16px; }
+.rt-meta { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 16px; }
+.rt-pill { font-size: .76rem; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--surface-2); color: var(--muted); }
+.rt-pill.ok { background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok); }
+.tl { list-style: none; margin: 0; padding: 0 0 0 7px; }
+.tl li { position: relative; padding: 0 0 18px 24px; border-left: 2px solid var(--border); }
+.tl li:last-child { border-left-color: transparent; padding-bottom: 0; }
+.tl li::before { content: ""; position: absolute; left: -7px; top: 3px; width: 12px; height: 12px; border-radius: 50%; background: var(--surface); border: 2px solid var(--muted); }
+.tl li:first-child::before { background: var(--primary); border-color: var(--primary); }
+.tl li.done::before { background: var(--ok); border-color: var(--ok); }
+.tl-d { font-weight: 700; font-size: .92rem; }
+.tl-m { font-size: .78rem; color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
+.tl-x { font-size: .8rem; margin-top: 3px; overflow-wrap: anywhere; }
+
+/* ---------- Visual limpo: uma tela por ferramenta ---------- */
+.hero, .site-footer, .chips, .provider-badge, .brand-sub, .hero-stats { display: none !important; }
+.container { max-width: 760px; }
+.site-header { position: static; }
+.brand-name { font-size: 1.05rem; font-weight: 800; }
+.tabs-wrap { margin-top: 28px; }
+.tabs { margin: 0 auto 4px; }
+.tab-panel { padding-top: 14px; }
+.card { box-shadow: none; border-radius: 16px; }
+#resultSection { margin-top: 18px; }
+#histSection { margin-top: 28px; }
+.section-title h2 { font-size: .95rem; color: var(--muted); font-weight: 700; }
+
+/* ---------- Layout A: barra lateral ---------- */
+.site-header { position: fixed; inset: 0 auto 0 0; width: 240px; z-index: 40; background: #0f1c3f; color: #fff; border: 0; backdrop-filter: none; -webkit-backdrop-filter: none; overflow-y: auto; }
+.site-header .container { max-width: none; padding: 0; height: 100%; }
+.header-inner { flex-direction: column; align-items: stretch; gap: 6px; height: 100%; padding: 30px 18px; box-sizing: border-box; }
+.brand { padding: 0 8px 22px; color: #fff; }
+.brand-name { color: #fff; font-size: 1.05rem; }
+.brand-badge { width: 36px; height: 36px; border-radius: 10px; box-shadow: none; }
+.tabs { flex-direction: column; width: 100%; margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; overflow: visible; gap: 6px; }
+.site-header .tab-btn { width: 100%; justify-content: flex-start; gap: 10px; padding: 12px; min-height: 44px; border: 0; border-radius: 10px; font-size: .95rem; color: #dbe3f5; background: transparent; box-shadow: none; }
+.site-header .tab-btn:hover:not([aria-selected="true"]) { background: rgba(255,255,255,.08); color: #fff; }
+.site-header .tab-btn[aria-selected="true"] { background: #ffd200; color: #0f1c3f; font-weight: 700; box-shadow: none; }
+.header-actions { margin: auto 0 0; flex-direction: column; align-items: stretch; gap: 6px; }
+.header-actions .btn-icon { width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: flex-start; gap: 10px; padding: 0 12px; border: 0; background: transparent; color: #aebbd8; font-size: .9rem; font-weight: 500; }
+.header-actions .btn-icon:hover { background: rgba(255,255,255,.08); color: #fff; }
+main#app { margin-left: 240px; width: auto; }
+main .container { max-width: 860px; margin: 0; padding: 56px 56px 80px; }
+.tabs-wrap { margin-top: 0; }
+.screen-title { margin: 0 0 22px; font-size: 1.9rem; letter-spacing: -.02em; }
+@media (max-width: 860px) {
+  .site-header { position: static; width: auto; }
+  .site-header .container { height: auto; padding: 0 16px; }
+  .header-inner { flex-direction: row; flex-wrap: wrap; align-items: center; height: auto; padding: 14px 0; }
+  .brand { padding: 0; }
+  .tabs { order: 3; flex-direction: row; overflow-x: auto; }
+  .site-header .tab-btn { width: auto; flex: 1 0 auto; justify-content: center; }
+  .header-actions { margin: 0 0 0 auto; flex-direction: row; }
+  .header-actions .btn-icon { width: auto; padding: 0 10px; }
+  .nav-lbl { display: none; }
+  main#app { margin-left: 0; }
+  main .container { padding: 24px 16px 60px; }
+}
+
+/* ---------- Identidade IPEN ---------- */
+:root { --ipen-navy: #2d3a5e; --ipen-blue: #0b5fa5; --ipen-cyan: #45b6e8; --primary: #0b5fa5; --primary-hover: #2d3a5e; --primary-contrast: #fff; --primary-soft: #e6f1fa; }
+[data-theme="dark"] { --primary: #45b6e8; --primary-hover: #6cc8f0; --primary-contrast: #0a1730; --primary-soft: #173250; }
+.btn-primary { background: linear-gradient(135deg, var(--ipen-blue), var(--ipen-navy)); color: #fff; box-shadow: none; }
+.btn-primary:hover { background: linear-gradient(135deg, #0a528f, #222d4a); }
+[data-theme="dark"] .btn-primary { background: linear-gradient(135deg, #1f7fc4, #45b6e8); color: #06182c; }
+.site-header { background: #fff; border-right: 1px solid #dde4ee; border-top: 4px solid var(--ipen-cyan); }
+.brand { padding: 0 4px 24px; }
+.brand img { width: 100%; height: auto; display: block; mix-blend-mode: multiply; }
+.site-header .tab-btn { color: var(--ipen-navy); }
+.site-header .tab-btn:hover:not([aria-selected="true"]) { background: #eef3fa; color: var(--ipen-navy); }
+.site-header .tab-btn[aria-selected="true"] { background: var(--ipen-navy); color: #fff; }
+.header-actions .btn-icon { color: #5a6785; }
+.header-actions .btn-icon:hover { background: #eef3fa; color: var(--ipen-navy); }
+.rt-acts { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 14px; }
+.rt-media:empty { display: none; }
+.rt-media { margin-bottom: 14px; }
+.rt-fig { margin: 8px 0; }
+.rt-fig img { max-width: 100%; border-radius: 10px; border: 1px solid var(--border); }
+@media (max-width: 860px) { .brand img { width: 150px; } }
+
+.plan-map { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-top: 14px; }
+.plan-wrap { overflow-x: auto; margin-top: 10px; }
+.plan-tbl { width: 100%; border-collapse: collapse; font-size: .84rem; }
+.plan-tbl th { text-align: left; font-weight: 700; color: var(--muted); padding: 8px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.plan-tbl td { padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; overflow-wrap: anywhere; }
+.rt-pill.warn { background: #fff3d6; color: #8a5a00; }
+.rt-pill.bad { background: #fde8e8; color: #b42318; }
+
+/* ---------- Lista de endereços em colunas ---------- */
+.addr-list { display: block; overflow: auto; max-height: 520px; }
+.addr-inner { min-width: 640px; display: grid; gap: 6px; }
+.addr-head, .addr-item { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.4fr) minmax(0, 1.4fr) 44px 92px; gap: 14px; align-items: center; }
+.addr-head { position: sticky; top: 0; z-index: 1; background: var(--surface); padding: 8px 14px; font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); border-bottom: 1px solid var(--border); }
+.addr-item { padding: 10px 14px; }
+.addr-item .ai-col { min-width: 0; overflow-wrap: anywhere; font-size: .9rem; display: flex; flex-direction: column; }
+.addr-item .ai-uf { font-weight: 600; }
+.addr-item .ai-cep { text-align: right; }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#app">Ir para o conteúdo principal</a>
+
+<!-- Sprite de ícones SVG -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6M14 11v6"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4m0 4h.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4m0-4h.01"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></symbol>
+  <symbol id="i-building" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/></symbol>
+  <symbol id="i-hash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="9" y2="9"/><line x1="4" x2="20" y1="15" y2="15"/><line x1="10" x2="8" y1="3" y2="21"/><line x1="16" x2="14" y1="3" y2="21"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 10 6.5-10 6.5L2 8.5 12 2Z"/><path d="m2 15.5 10 6.5 10-6.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.1 6 8 3 2 6v15l6-3 6 3 6-3V3l-5.9 3Z"/><path d="M8 3v15M14 6v15"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/></symbol>
+  <symbol id="i-road" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19 8 5"/><path d="M20 19 16 5"/><path d="M12 7v2m0 4v2m0 4v2"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></symbol>
+</svg>
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="#" aria-label="Consultas Correios"><img src="data:image/jpeg;base64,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" alt="IPEN — Instituto de Pesquisas Energéticas e Nucleares"></a>
+      <nav aria-label="Ferramentas" style="display:contents">
+      <div class="tabs" role="tablist" aria-label="Modos de busca">
+        <button class="tab-btn" id="tabCep" role="tab" aria-selected="true" aria-controls="panelCep" type="button">
+          <svg width="16" height="16" aria-hidden="true"><use href="#i-hash"/></svg>CEP
+        </button>
+        <button class="tab-btn" id="tabEnd" role="tab" aria-selected="false" aria-controls="panelEnd" type="button" tabindex="-1">
+          <svg width="16" height="16" aria-hidden="true"><use href="#i-road"/></svg>Endereço
+        </button>
+        <button class="tab-btn" id="tabRastro" role="tab" aria-selected="false" aria-controls="panelRastro" type="button" tabindex="-1">
+          <svg width="16" height="16" aria-hidden="true"><use href="#i-map"/></svg>Rastreio
+        </button>
+        <button class="tab-btn" id="tabPlan" role="tab" aria-selected="false" aria-controls="panelPlan" type="button" tabindex="-1">
+          <svg width="16" height="16" aria-hidden="true"><use href="#i-layers"/></svg>Planilha
+        </button>
+        <button class="tab-btn" id="tabApi" role="tab" aria-selected="false" aria-controls="panelApi" type="button" tabindex="-1">
+          <svg width="16" height="16" aria-hidden="true"><use href="#i-key"/></svg>Recursos da API Correios
+        </button>
+      </div>
+      </nav>
+    <div class="header-actions">
+      <span class="provider-badge correios" id="providerBadge" title="Fonte de dados: API oficial dos Correios">
+        <svg width="13" height="13" aria-hidden="true"><use href="#i-mail"/></svg>
+        <span class="txt" id="providerBadgeText">Correios — Oficial</span>
+      </span>
+      <button class="btn-icon" id="themeBtn" type="button" aria-label="Alternar tema claro/escuro" title="Alternar tema">
+        <svg width="19" height="19" aria-hidden="true"><use href="#i-moon"/></svg>
+      </button>
+      <button class="btn-icon" id="settingsBtn" type="button" aria-label="Abrir credenciais da API dos Correios" title="Credenciais da API dos Correios">
+        <svg width="19" height="19" aria-hidden="true"><use href="#i-gear"/></svg>
+      <span class="nav-lbl">Credenciais da API</span></button>
+    </div>
+  </div>
+</header>
+
+<main id="app">
+  <div class="container">
+
+    <!-- HERO -->
+    <section class="hero" aria-labelledby="heroTitle">
+      <h1 id="heroTitle">Consulte <span class="grad">CEP</span> e endereços<br>em todo o Brasil</h1>
+      <p>Encontre endereços em poucos segundos. Consulte pelo CEP ou pesquise por rua, cidade e estado usando a base oficial dos Correios.</p>
+      <div class="hero-stats" aria-label="Informações do sistema">
+        <span class="stat-pill"><svg width="14" height="14" aria-hidden="true"><use href="#i-search"/></svg>Consultas nesta sessão: <strong id="statCount">0</strong></span>
+        <span class="stat-pill"><svg width="14" height="14" aria-hidden="true"><use href="#i-layers"/></svg>Fonte: <strong id="statProvider">Correios (DNE oficial)</strong></span>
+        <span class="stat-pill"><svg width="14" height="14" aria-hidden="true"><use href="#i-flag"/></svg><strong>27 UFs</strong> cobertas</span>
+      </div>
+    </section>
+
+    <!-- TABS -->
+    <div class="tabs-wrap">
+      <h1 class="screen-title" id="screenTitle">Consultar CEP</h1>
+
+      <!-- PAINEL: BUSCA POR CEP -->
+      <section class="tab-panel" id="panelCep" role="tabpanel" aria-labelledby="tabCep">
+        <div class="card">
+          <form id="cepForm" novalidate>
+            <div class="search-grid">
+              <div class="field">
+                <label for="cepInput">Digite o CEP</label>
+                <input class="input input-mono" id="cepInput" name="cep" type="text" inputmode="numeric" autocomplete="postal-code"
+                       placeholder="00000-000" maxlength="9" aria-describedby="cepHint" autofocus>
+                <span class="hint" id="cepHint">8 dígitos — com ou sem hífen. Ex.: 01001-000</span>
+              </div>
+              <button class="btn btn-primary" id="cepBtn" type="submit">
+                <svg width="17" height="17" aria-hidden="true"><use href="#i-search"/></svg>Consultar
+              </button>
+            </div>
+            <p class="form-msg" id="cepMsg" role="alert" aria-live="polite"></p>
+          </form>
+          <div class="chips" aria-label="CEPs de exemplo">
+            <span class="chips-title">Consultas rápidas:</span>
+            <button class="chip" type="button" data-cep="01001000">Praça da Sé · SP</button>
+            <button class="chip" type="button" data-cep="01310100">Av. Paulista · SP</button>
+            <button class="chip" type="button" data-cep="20040020">Av. Rio Branco · RJ</button>
+            <button class="chip" type="button" data-cep="70150900">Palácio do Planalto · DF</button>
+            <button class="chip" type="button" data-cep="69900999">Rio Branco · AC</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAINEL: BUSCA POR ENDEREÇO -->
+      <section class="tab-panel" id="panelEnd" role="tabpanel" aria-labelledby="tabEnd" hidden>
+        <div class="card">
+          <form id="endForm" novalidate>
+            <div class="form-row cols-3">
+              <div class="field">
+                <label for="ufSelect">UF</label>
+                <select class="input" id="ufSelect" name="uf"></select>
+              </div>
+              <div class="field">
+                <label for="cidadeInput">Cidade / Localidade</label>
+                <input class="input" id="cidadeInput" name="localidade" type="text" placeholder="Ex.: São Paulo" minlength="3">
+              </div>
+              <div class="field">
+                <label for="ruaInput">Logradouro (rua, avenida…)</label>
+                <input class="input" id="ruaInput" name="logradouro" type="text" placeholder="Ex.: Avenida Paulista" minlength="3">
+              </div>
+            </div>
+            <details class="adv" id="advFilters">
+              <summary>Filtros avançados</summary>
+              <div class="form-row cols-3">
+                <div class="field">
+                  <label for="bairroInput">Bairro</label>
+                  <input class="input" id="bairroInput" name="bairro" type="text" placeholder="Ex.: Bela Vista">
+                </div>
+                <div class="field">
+                  <label for="tipoCepSelect">Tipo de CEP</label>
+                  <select class="input" id="tipoCepSelect" name="tipoCEP">
+                    <option value="">Todos</option>
+                    <option value="1">1 — Localidade (município)</option>
+                    <option value="2">2 — Logradouro (rua, avenida…)</option>
+                    <option value="3">3 — CEP Promocional</option>
+                    <option value="4">4 — Caixa Postal Comunitária</option>
+                    <option value="5">5 — Grande Usuário (CEP dedicado)</option>
+                    <option value="6">6 — Unidade Operacional</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="tipoLogInput">Tipo de logradouro</label>
+                  <input class="input" id="tipoLogInput" name="tipoLogradouro" type="text" placeholder="Ex.: Avenida (inicial maiúscula)">
+                </div>
+              </div>
+              <div class="form-row cols-2">
+                <div class="field">
+                  <label for="cepIniInput">Faixa — CEP inicial</label>
+                  <input class="input input-mono" id="cepIniInput" name="cepInicial" type="text" inputmode="numeric" placeholder="01001010" maxlength="8">
+                </div>
+                <div class="field">
+                  <label for="cepFinInput">Faixa — CEP final</label>
+                  <input class="input input-mono" id="cepFinInput" name="cepFinal" type="text" inputmode="numeric" placeholder="11099999" maxlength="8">
+                </div>
+              </div>
+            </details>
+            <div class="search-grid" style="margin-top:12px">
+              <p class="form-msg" id="endMsg" role="alert" aria-live="polite" style="align-self:center;margin:0"></p>
+              <button class="btn btn-primary" id="endBtn" type="submit">
+                <svg width="17" height="17" aria-hidden="true"><use href="#i-search"/></svg>Pesquisar endereços
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- PAINEL: RASTREAMENTO -->
+      <section class="tab-panel" id="panelRastro" role="tabpanel" aria-labelledby="tabRastro" hidden>
+        <div class="card">
+          <form id="rastroForm" novalidate>
+            <div class="search-grid">
+              <div class="field">
+                <label for="rastroInput">Código(s) do objeto</label>
+                <textarea class="input ta" id="rastroInput" rows="3" placeholder="AA123456789BR" aria-describedby="rastroHint" spellcheck="false"></textarea>
+                <span class="hint" id="rastroHint">Um ou vários códigos (máx. 50), separados por espaço ou linha.</span>
+              </div>
+              <button class="btn btn-primary" id="rastroBtn" type="submit">
+                <svg width="17" height="17" aria-hidden="true"><use href="#i-search"/></svg>Rastrear
+              </button>
+            </div>
+            <div class="rt-opts">
+              <div class="field">
+                <label for="rastroRes">Exibir</label>
+                <select class="input" id="rastroRes">
+                  <option value="T">Histórico completo</option>
+                  <option value="U">Somente o último evento</option>
+                  <option value="P">Somente o primeiro evento</option>
+                </select>
+              </div>
+            </div>
+            <p class="form-msg" id="rastroMsg" role="alert" aria-live="polite"></p>
+          </form>
+        </div>
+      </section>
+
+      <!-- PAINEL: VALIDAR PLANILHA -->
+      <section class="tab-panel" id="panelPlan" role="tabpanel" aria-labelledby="tabPlan" hidden>
+        <div class="card">
+          <div class="field">
+            <label for="planFile">Planilha (.xlsx, .xls ou .csv)</label>
+            <input class="input" id="planFile" type="file" accept=".xlsx,.xls,.csv">
+            <span class="hint">A primeira linha deve ter os nomes das colunas. Quando o CEP não é encontrado e o nome do logradouro parece digitado errado, o sistema sugere a correção mais parecida no DNE — a sugestão precisa ser conferida antes de usar.</span>
+          </div>
+          <div class="plan-map" id="planMap" hidden></div>
+          <div class="rt-acts" style="margin-top:14px">
+            <button class="btn btn-primary" id="planRun" type="button" disabled>Validar CEPs</button>
+            <button class="btn btn-ghost" id="planDl" type="button" hidden>Baixar resultado (.xlsx)</button>
+          </div>
+          <p class="form-msg" id="planMsg" role="alert" aria-live="polite"></p>
+          <div class="rt-meta" id="planStats"></div>
+          <label class="hint" id="planAllRow" hidden style="display:none"><input type="checkbox" id="planAll"> Mostrar também os CEPs válidos</label>
+          <div class="plan-wrap" id="planOut"></div>
+        </div>
+      </section>
+
+      <!-- PAINEL: RECURSOS DA API CORREIOS -->
+      <section class="tab-panel" id="panelApi" role="tabpanel" aria-labelledby="tabApi" hidden>
+        <div class="res-grid" id="apiPanels">
+          <div class="card res-card">
+            <h3>Faixas de CEP por UF</h3>
+            <p class="desc">Consulta os Estados e suas faixas de CEP no DNE.</p>
+            <code class="endpoint-tag">GET /cep/v1/ufs/{uf}</code>
+            <div class="form-row cols-2">
+              <div class="field">
+                <label for="ufRangeSelect">Selecione a UF</label>
+                <select class="input" id="ufRangeSelect"></select>
+              </div>
+              <div class="field" style="align-self:end">
+                <button class="btn btn-ghost" id="ufRangeBtn" type="button" style="width:100%">
+                  <svg width="16" height="16" aria-hidden="true"><use href="#i-search"/></svg>Consultar faixas
+                </button>
+              </div>
+            </div>
+            <div id="ufRangeOut" style="margin-top:14px"></div>
+          </div>
+          <div class="card res-card">
+            <h3>Localidades por UF</h3>
+            <p class="desc">Lista municípios, distritos e povoados codificados por CEP.</p>
+            <code class="endpoint-tag">GET /cep/v1/localidades/{uf}</code>
+            <div class="form-row cols-2">
+              <div class="field">
+                <label for="ufLocSelect">Selecione a UF</label>
+                <select class="input" id="ufLocSelect"></select>
+              </div>
+              <div class="field" style="align-self:end">
+                <button class="btn btn-ghost" id="ufLocBtn" type="button" style="width:100%">
+                  <svg width="16" height="16" aria-hidden="true"><use href="#i-search"/></svg>Listar localidades
+                </button>
+              </div>
+            </div>
+            <div id="ufLocOut" style="margin-top:14px"></div>
+          </div>
+          <div class="card res-card" style="grid-column:1/-1">
+            <h3>Atualização do DNE Corporativo (DNEC)</h3>
+            <p class="desc">Data e hora da última atualização da base de endereçamento oficial.</p>
+            <code class="endpoint-tag">GET /cep/v1/atualizacao</code>
+            <button class="btn btn-ghost btn-sm" id="dnecBtn" type="button">
+              <svg width="15" height="15" aria-hidden="true"><use href="#i-info"/></svg>Verificar atualização
+            </button>
+            <div id="dnecOut" style="margin-top:12px"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- RESULTADO -->
+    <section id="resultSection" hidden aria-live="polite" aria-label="Resultado da consulta"></section>
+
+    <!-- HISTÓRICO -->
+    <section id="histSection" aria-labelledby="histTitle">
+      <div class="section-title">
+        <svg width="18" height="18" aria-hidden="true" style="color:var(--muted)"><use href="#i-history"/></svg>
+        <h2 id="histTitle">Recentes</h2>
+        <span class="count" id="histCount">0</span>
+        <button class="btn btn-danger-ghost btn-sm" id="histClear" type="button" style="margin-left:auto" hidden>
+          <svg width="15" height="15" aria-hidden="true"><use href="#i-trash"/></svg>Limpar histórico
+        </button>
+      </div>
+      <div class="hist-grid" id="histGrid" aria-live="polite"></div>
+    </section>
+
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <span><strong>BuscaCEP</strong> — fonte de dados: API Busca CEP oficial dos Correios (DNE Corporativo).</span>
+    <span class="sep">·</span>
+    <a href="https://www.correios.com.br/atendimento/developers/manuais/manual-api-busca-cep" target="_blank" rel="noopener noreferrer">Manual oficial da API <svg width="11" height="11" aria-hidden="true" style="vertical-align:-1px"><use href="#i-ext"/></svg></a>
+    <span class="sep">·</span>
+    <a href="https://cws.correios.com.br" target="_blank" rel="noopener noreferrer">CWS — Correios Web Services</a>
+    <span class="sep">·</span>
+    <a href="https://www.correios.com.br/atendimento/developers/manuais/manual-uso-da-api-token" target="_blank" rel="noopener noreferrer">Manual API Token</a>
+  </div>
+</footer>
+
+<!-- DIÁLOGO DE CREDENCIAIS DA API DOS CORREIOS -->
+<dialog class="settings" id="settingsDlg" aria-labelledby="settingsTitle">
+  <div class="dlg-head">
+    <svg width="20" height="20" aria-hidden="true" style="color:var(--primary)"><use href="#i-key"/></svg>
+    <h2 id="settingsTitle">Credenciais da API dos Correios</h2>
+    <button class="btn-icon close" id="settingsClose" type="button" aria-label="Fechar sem salvar">
+      <svg width="17" height="17" aria-hidden="true"><use href="#i-x"/></svg>
+    </button>
+  </div>
+  <div class="dlg-body">
+
+    <div class="dlg-section">
+      <span class="env-chip"><svg width="13" height="13" aria-hidden="true"><use href="#i-globe"/></svg>Ambiente: Produção — api.correios.com.br</span>
+      <p class="field-help" style="margin:12px 0 0">Consultas exclusivamente na <strong>API Busca CEP oficial dos Correios</strong> (DNE Corporativo). Requisitos: contrato comercial com o serviço <strong>API BUSCA CEP — código 86738</strong> e o <strong>código de acesso às APIs</strong> gerado no <a href="https://cws.correios.com.br" target="_blank" rel="noopener noreferrer">CWS — Correios Web Services</a> (menu <em>Gestão de acesso a APIs</em>). A autenticação segue o manual oficial da API Token: <strong>Basic Auth</strong> com idCorreios + código de acesso, e o token Bearer é gerado e renovado automaticamente por este sistema.</p>
+      <ol class="mini-guide">
+        <li>Gere o <strong>código de acesso às APIs</strong> no CWS (Gestão de acesso a APIs → <strong>Gerar código</strong>).</li>
+        <li>Escolha o modo de autorização no passo 1 e preencha os dados de acesso.</li>
+        <li>Clique em <strong>Testar conexão agora</strong> — o teste usa os dados digitados, sem salvar nada.</li>
+        <li>Funcionou? Clique em <strong>Salvar e usar</strong>.</li>
+      </ol>
+    </div>
+
+    <div class="dlg-section">
+      <div class="step-head"><span class="step-num">1</span><h4>Como você quer autorizar o acesso?</h4><span class="step-hint">conforme o manual oficial da API Token</span></div>
+      <div class="radio-cards" role="radiogroup" aria-label="Modo de autenticação">
+        <label class="radio-card">
+          <input type="radio" name="authModeRadio" value="contrato" checked>
+          <span>
+            <span class="rc-title">Contrato comercial<span class="badge green">Recomendado</span></span><br>
+            <span class="rc-desc">Token gerado em <code>POST /token/v1/autentica/contrato</code> com idCorreios + código de acesso (Basic) e o número do contrato. Renovação automática.</span>
+          </span>
+        </label>
+        <label class="radio-card">
+          <input type="radio" name="authModeRadio" value="token">
+          <span>
+            <span class="rc-title">Token pronto (Bearer)</span><br>
+            <span class="rc-desc">Cole um token já gerado no CWS ou em outro sistema — é o modo ideal quando o token já funciona em outros sistemas. Atenção: o token expira; neste modo não há renovação automática.</span>
+          </span>
+        </label>
+      </div>
+    </div>
+
+    <div class="dlg-section">
+      <div class="step-head"><span class="step-num">2</span><h4>Dados de acesso</h4><span class="step-hint">Basic Auth — idCorreios + código de acesso</span></div>
+      <div class="form-row cols-2" id="cfgUserRow">
+        <div class="field">
+          <label for="cfgIdCorreios">Usuário idCorreios (login do Meu Correios)</label>
+          <input class="input" id="cfgIdCorreios" type="text" autocomplete="username" placeholder="Ex.: EMPRESA123">
+          <span class="hint">Login da conta no Meu Correios vinculada ao contrato — o mesmo usado no CWS.</span>
+        </div>
+        <div class="field">
+          <label for="cfgCodigo">Código de acesso às APIs (CWS)</label>
+          <div style="display:flex;gap:6px">
+            <input class="input" id="cfgCodigo" type="password" autocomplete="off" placeholder="••••••••••" style="flex:1">
+            <button class="btn-icon" id="cfgCodigoEye" type="button" aria-label="Mostrar ou ocultar o código" title="Mostrar/ocultar"><svg width="17" height="17" aria-hidden="true"><use href="#i-eye"/></svg></button>
+          </div>
+          <span class="hint">Gerado no CWS → <em>Gestão de acesso a APIs</em> → <strong>Gerar/Regerar código</strong>. <strong>Não é a senha do Meu Correios.</strong></span>
+        </div>
+      </div>
+      <div class="form-row cols-2" id="cfgContratoRow">
+        <div class="field">
+          <label for="cfgNumero">Número do contrato</label>
+          <input class="input" id="cfgNumero" type="text" inputmode="numeric" placeholder="Ex.: 9999999999">
+          <span class="hint">Número do contrato comercial — aparece no CWS e na capa do contrato.</span>
+        </div>
+        <div class="field">
+          <label for="cfgDr">DR — Superintendência (opcional)</label>
+          <input class="input" id="cfgDr" type="text" inputmode="numeric" placeholder="Ex.: 10">
+          <span class="hint">Só se o contrato exigir: consta no CWS, no cartão Correios Fácil (SUP. EST.) ou na API Meu Contrato.</span>
+        </div>
+      </div>
+      <div class="form-row" id="cfgTokenRow" hidden>
+        <div class="field">
+          <label for="cfgToken">Token Bearer</label>
+          <div style="display:flex;gap:6px">
+            <input class="input" id="cfgToken" type="password" placeholder="Cole aqui o token gerado no CWS ou em outro sistema" style="flex:1">
+            <button class="btn-icon" id="cfgTokenEye" type="button" aria-label="Mostrar ou ocultar o token" title="Mostrar/ocultar"><svg width="17" height="17" aria-hidden="true"><use href="#i-eye"/></svg></button>
+          </div>
+          <span class="hint">Cole somente o valor do token, sem escrever <code>Bearer </code> antes dele. O sistema acrescenta esse prefixo automaticamente. Quando expirar, gere outro no CWS e substitua aqui.</span>
+        </div>
+      </div>
+      <div class="form-row" id="cfgRememberRow" style="margin-top:10px">
+        <label class="radio-card" style="padding:10px 12px">
+          <input type="checkbox" id="cfgRemember" style="width:16px;height:16px;accent-color:var(--primary)">
+          <span class="rc-desc" style="font-size:.8rem"><strong>Lembrar token/credenciais neste navegador.</strong> Se desmarcado, o token e o código de acesso não serão gravados para a próxima abertura (mais seguro em computadores compartilhados).</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="dlg-section">
+      <div class="step-head"><span class="step-num">3</span><h4>Conexão do navegador à API</h4><span class="step-hint">escolha a opção do seu perfil — nada para instalar no computador</span></div>
+      <p class="field-help"><strong>Por que isto existe:</strong> chamadas feitas diretamente do navegador podem ser bloqueadas pela política CORS da API ou pela rede corporativa. Isso é diferente de erro de token (401) ou falta de permissão (403). Se a chamada direta não funcionar, um serviço intermediário autorizado pode encaminhar a requisição HTTPS aos Correios e devolver os cabeçalhos CORS necessários. <strong>Não é necessário alterar DNS, gateway ou proxy do Windows.</strong></p>
+      <p class="notice-cors"><strong>Não confunda com a tela de proxy do Windows.</strong> As configurações <em>Rede e Internet → Proxy</em> do Windows ("Detectar configurações automaticamente", "Usar um servidor proxy") servem ao tráfego de rede do computador na instituição e <strong>não têm relação com este sistema</strong> — deixe-as como estão. O endereço pedido abaixo é um <strong>serviço web</strong> que repassa as consultas aos Correios; ele não se configura no Windows.</p>
+      <div class="radio-cards" role="radiogroup" aria-label="Forma de conexão">
+        <label class="radio-card">
+          <input type="radio" name="proxyModeRadio" value="interno" checked>
+          <span>
+            <span class="rc-title">Usar pelo link deste ambiente<span class="badge green" id="pxInternoBadge">verificando…</span></span><br>
+            <span class="rc-desc"><strong>Nada para instalar nem executar no PC</strong> (ideal para computador institucional): as chamadas passam pelo servidor deste ambiente e seguem para os Correios. Basta abrir o sistema pelo link do ambiente.</span>
+          </span>
+        </label>
+        <label class="radio-card">
+          <input type="radio" name="proxyModeRadio" value="custom">
+          <span>
+            <span class="rc-title">Não posso executar nada no PC → Cloudflare Worker grátis</span><br>
+            <span class="rc-desc">Serviço intermediário hospedado na nuvem, configurado pelo navegador, sem instalar nada no computador. A criação/uso pode depender das regras de acesso da sua organização. Passo a passo abaixo.</span>
+          </span>
+        </label>
+        <label class="radio-card">
+          <input type="radio" name="proxyModeRadio" value="local">
+          <span>
+            <span class="rc-title">Posso executar programas neste PC → Proxy local</span><br>
+            <span class="rc-desc">Arquivo único (Python ou Node.js, zero instalação) rodando na sua máquina; credenciais não passam por servidores de terceiros. Requer permissão de execução no computador.</span>
+          </span>
+        </label>
+        <label class="radio-card">
+          <input type="radio" name="proxyModeRadio" value="none">
+          <span>
+            <span class="rc-title">Sem proxy (chamada direta)</span><br>
+            <span class="rc-desc">Tenta chamar os Correios diretamente. No navegador, o resultado depende das permissões CORS da API e das regras da rede corporativa.</span>
+          </span>
+        </label>
+      </div>
+      <div class="field" style="margin-top:12px">
+        <label for="cfgProxy">Endereço do proxy/gateway</label>
+        <div class="btn-row">
+          <input class="input" id="cfgProxy" type="text" placeholder="http://localhost:9876/{url}" style="flex:1;min-width:220px">
+          <button class="btn btn-ghost btn-sm" id="proxyLocal" type="button" style="white-space:nowrap">Usar proxy local</button>
+          <button class="btn btn-ghost btn-sm" id="proxyPing" type="button" style="white-space:nowrap">Verificar</button>
+          <button class="btn btn-ghost btn-sm" id="proxyInterno" type="button" style="white-space:nowrap" title="Disponível quando o sistema é aberto pelo preview deste ambiente">Proxy interno</button>
+        </div>
+        <span class="hint">Marcadores de destino: <code>{url}</code> (URL completa codificada) ou <code>{path}</code> (só o caminho, ex.: <code>/cep/v2/enderecos/01001000</code>).</span>
+      </div>
+      <div id="pxInternoBlock" class="px-block">
+        <div class="px-out" id="pxInternoOut" role="status" aria-live="polite" hidden></div>
+        <ol class="mini-guide">
+          <li>Abra o sistema <strong>pelo link do ambiente</strong> (o mesmo endereço do preview) — o proxy interno só existe nesse link.</li>
+          <li>Com esta opção marcada, o campo acima recebe automaticamente <code>/api/correios?url={url}</code>.</li>
+          <li>Siga para o passo 4 e clique em <strong>Testar conexão agora</strong>.</li>
+        </ol>
+      </div>
+      <div id="pxLocalBlock" class="px-block" hidden>
+        <p class="notice-cors" style="margin:0 0 8px">Requer permissão para executar programas neste computador. Em máquina institucional sem essa permissão, use a opção 1 (link do ambiente) ou a 2 (Cloudflare Worker).</p>
+        <ol class="mini-guide">
+          <li>Baixe o arquivo do proxy (nada para instalar):</li>
+        </ol>
+        <div class="dl-btns">
+          <button class="btn btn-ghost btn-sm js-dl-proxy-py" type="button"><svg width="15" height="15" aria-hidden="true"><use href="#i-ext"/></svg>proxy-correios.py (Python)</button>
+          <button class="btn btn-ghost btn-sm js-dl-proxy-js" type="button"><svg width="15" height="15" aria-hidden="true"><use href="#i-ext"/></svg>proxy-correios.js (Node.js)</button>
+        </div>
+        <ol class="mini-guide" start="2">
+          <li>Execute numa janela de terminal: <code>python proxy-correios.py</code> — ou, com Node.js: <code>node proxy-correios.js</code>. Mantenha a janela aberta.</li>
+          <li>Clique em <strong>Verificar</strong> acima — deve aparecer <em>ativo</em>. Depois siga para o passo 4.</li>
+        </ol>
+        <div class="px-out" id="proxyPingOut" role="status" aria-live="polite" hidden></div>
+      </div>
+      <div id="pxCustomBlock" class="px-block" hidden>
+      <div class="gw-example">
+          <div class="gw-head"><span><strong>Cloudflare Workers</strong> — serviço intermediário em nuvem, sem instalação no computador</span><button class="btn-copy gw-copy" type="button" aria-label="Copiar código do Cloudflare Worker"><svg width="15" height="15" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
+          <ol class="mini-guide" style="margin:0 0 4px">
+            <li>Se a política da sua organização permitir serviços externos, crie uma conta em <a href="https://workers.cloudflare.com" target="_blank" rel="noopener noreferrer">workers.cloudflare.com</a>. Não é necessário instalar nada no computador.</li>
+            <li>No painel: <em>Create application</em> → <em>Create Worker</em> → <em>Deploy</em> (aceite o modelo inicial "Hello World").</li>
+            <li>Clique em <em>Edit code</em>, apague todo o conteúdo do editor, cole o código abaixo (botão copiar) e clique em <em>Deploy</em> de novo.</li>
+            <li>Copie o endereço do Worker e preencha o campo acima com <code>https://SEU-WORKER.workers.dev{path}</code>. O Worker encaminha somente os endpoints dos Correios necessários ao sistema.</li>
+          </ol>
+          <pre>export default {
+  async fetch(request) {
+    const cors = {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Accept",
+      "Access-Control-Expose-Headers": "X-Total-Count, total-elements, Link",
+      "Access-Control-Max-Age": "86400"
+    };
+
+    if (request.method === "OPTIONS") {
+      return new Response(null, { status: 204, headers: cors });
+    }
+
+    if (request.method !== "GET" && request.method !== "POST") {
+      return new Response("Método não permitido", {
+        status: 405, headers: cors
+      });
+    }
+
+    const u = new URL(request.url);
+    const permitido =
+      u.pathname.startsWith("/token/v1/") ||
+      u.pathname.startsWith("/cep/v2/") ||
+      u.pathname.startsWith("/cep/v1/") ||
+      u.pathname.startsWith("/srorastro/v1/");
+
+    if (!permitido) {
+      return new Response("Endpoint não permitido neste proxy", {
+        status: 404, headers: cors
+      });
+    }
+
+    // Não encaminha cabeçalhos próprios do navegador para a API dos Correios.
+    const headers = new Headers(request.headers);
+    headers.delete("Origin");
+    headers.delete("Referer");
+    headers.delete("Host");
+    headers.delete("Content-Length");
+    headers.delete("Accept-Encoding");
+
+    const resp = await fetch(
+      "https://api.correios.com.br" + u.pathname + u.search,
+      {
+        method: request.method,
+        headers,
+        body: request.method === "GET" ? undefined : request.body
+      }
+    );
+
+    const outHeaders = new Headers(resp.headers);
+    for (const [key, value] of Object.entries(cors)) {
+      outHeaders.set(key, value);
+    }
+
+    return new Response(resp.body, {
+      status: resp.status,
+      statusText: resp.statusText,
+      headers: outHeaders
+    });
+  }
+};</pre>
+          <span class="hint">Atenção: as requisições, inclusive o cabeçalho Bearer, passam pelo provedor do Worker. Use somente um Worker da sua própria conta e se a política da empresa permitir. Depois de publicar, preencha o campo acima com: <code>https://SEU-WORKER.workers.dev{path}</code>.</span>
+        </div>
+      <details class="adv" style="margin-top:12px">
+        <summary>Servidor da instituição/TI — exemplos prontos (botão copia o código)</summary>
+        <div class="gw-example">
+          <div class="gw-head"><span><strong>1. Nginx</strong> — no site onde hospedar o HTML</span><button class="btn-copy gw-copy" type="button" aria-label="Copiar configuração do Nginx"><svg width="15" height="15" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
+          <pre>location /correios-api/ {
+    proxy_pass https://api.correios.com.br/;
+    proxy_ssl_server_name on;
+    proxy_set_header Host api.correios.com.br;
+    add_header Access-Control-Allow-Origin "*" always;
+    add_header Access-Control-Allow-Headers "Authorization, Content-Type, Accept" always;
+    add_header Access-Control-Allow-Methods "GET, POST, OPTIONS" always;
+    if ($request_method = OPTIONS) { return 204; }
+}</pre>
+          <span class="hint">Preencha o campo acima com: <code>https://SEU-SITE.com/correios-api{path}</code></span>
+        </div>
+        <div class="gw-example">
+          <div class="gw-head"><span><strong>2. Node.js (Express)</strong></span><button class="btn-copy gw-copy" type="button" aria-label="Copiar código Node.js"><svg width="15" height="15" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
+          <pre>import express from "express";
+const app = express();
+app.all("/correios-api/*", async (req, res) => {
+  const chunks = [];
+  for await (const c of req) chunks.push(c);
+  const alvo = "https://api.correios.com.br" + req.originalUrl.replace("/correios-api", "");
+  const r = await fetch(alvo, {
+    method: req.method,
+    headers: { Authorization: req.headers.authorization || "",
+               "Content-Type": req.headers["content-type"] || "application/json",
+               accept: "application/json" },
+    body: (req.method === "GET" || req.method === "HEAD") ? undefined : Buffer.concat(chunks)
+  });
+  res.status(r.status).set("Access-Control-Allow-Origin", "*");
+  res.set("Content-Type", r.headers.get("content-type") || "application/json");
+  res.send(await r.text());
+});
+app.listen(8080);</pre>
+          <span class="hint">Preencha o campo acima com: <code>http://SEU-SERVIDOR:8080/correios-api{path}</code></span>
+        </div>
+        <div class="gw-example">
+          <div class="gw-head"><span><strong>3. PHP</strong> — proxy.php na sua hospedagem</span><button class="btn-copy gw-copy" type="button" aria-label="Copiar código PHP"><svg width="15" height="15" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
+          <pre>&lt;?php
+if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+  header('Access-Control-Allow-Origin: *');
+  header('Access-Control-Allow-Headers: Authorization, Content-Type, Accept');
+  header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
+  http_response_code(204);
+  exit;
+}
+$alvo = 'https://api.correios.com.br' . $_SERVER['PATH_INFO'];
+$ch = curl_init($alvo);
+curl_setopt_array($ch, [
+  CURLOPT_CUSTOMREQUEST =&gt; $_SERVER['REQUEST_METHOD'],
+  CURLOPT_RETURNTRANSFER =&gt; true,
+  CURLOPT_HTTPHEADER =&gt; [
+    'Authorization: ' . ($_SERVER['HTTP_AUTHORIZATION'] ?? ''),
+    'Content-Type: application/json',
+    'Accept: application/json'
+  ],
+  CURLOPT_POSTFIELDS =&gt; ($_SERVER['REQUEST_METHOD'] === 'POST')
+    ? file_get_contents('php://input') : null,
+]);
+$resp = curl_exec($ch);
+http_response_code(curl_getinfo($ch, CURLINFO_HTTP_CODE));
+header('Content-Type: application/json');
+header('Access-Control-Allow-Origin: *');
+echo $resp;</pre>
+          <span class="hint">Preencha o campo acima com: <code>https://SEU-SITE.com/proxy.php{path}</code> (requer PATH_INFO habilitado)</span>
+        </div>
+        </details>
+      </div>
+      <div id="pxNoneBlock" class="px-block" hidden>
+        <p class="notice-cors"><strong>Conexão direta:</strong> pode funcionar se a API e a rede permitirem chamadas do navegador. Se houver erro de CORS ou bloqueio de rede, será necessário usar um intermediário HTTPS autorizado. O modo direto também pode ser testado fora do navegador (por exemplo, no CWS ou em uma ferramenta aprovada pela empresa).</p>
+      </div>
+      <p class="notice-cors" style="margin-top:12px"><strong>Não use proxies CORS públicos de terceiros.</strong> Testamos os serviços gratuitos mais conhecidos (corsproxy.io, allorigins, codetabs, cors.lol…): fora do ar, com limite de uso ou exigindo chave paga — e o seu token ainda trafegaria por servidores alheios. Use as opções 1, 2 ou 3 deste passo.</p>
+    </div>
+
+    <div class="dlg-section" style="margin-bottom:6px" hidden>
+      <div class="step-head"><span class="step-num">4</span><h4>Testar conexão</h4></div>
+      <p class="field-help">O teste usa <strong>exatamente os dados digitados nos campos acima</strong> — nada é salvo antes. Ele executa o fluxo real: ① autentica com Basic (idCorreios + código de acesso) no endpoint oficial e gera o token; ② consulta o CEP 01001-000 (Praça da Sé, SP) com o token. A chamada segue a forma de conexão escolhida no passo 3; se nenhuma estiver preenchida e o proxy interno deste ambiente estiver disponível, ele é aplicado automaticamente. Se o resultado indicar bloqueio do navegador, volte ao passo 3 — as opções 1 e 2 não exigem instalar nada no computador.</p>
+      <button class="btn btn-primary" id="testConnBtn" type="button" style="width:100%">
+        <svg width="16" height="16" aria-hidden="true"><use href="#i-search"/></svg>Testar conexão agora
+      </button>
+      <div class="test-out" id="testOut" role="status" aria-live="polite"></div>
+    </div>
+
+  </div>
+  <div class="dlg-foot">
+    <span style="margin-right:auto;font-size:.78rem;color:var(--muted)">O teste não altera nada até você salvar.</span>
+    <button class="btn btn-primary" id="settingsSave" type="button">
+      <svg width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg>Salvar e usar
+    </button>
+  </div>
+</dialog>
+
+<!-- Fonte do proxy local (embutida para download — não é executada nesta página) -->
+<script type="text/plain" id="srcProxyPy">#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+proxy-correios.py — Proxy local para a API oficial dos Correios (Busca CEP)
+Gerado pelo sistema BuscaCEP. Arquivo único, sem instalação (basta Python 3).
+
+Como usar:
+  1) python proxy-correios.py            (no Windows: py proxy-correios.py)
+     Porta opcional: python proxy-correios.py 9000
+  2) No BuscaCEP, passo 3: clique em "Usar proxy local" e depois em "Verificar".
+  3) No passo 4, clique em "Testar conexão agora".
+
+O que ele faz: recebe as chamadas do BuscaCEP no seu computador, repassa para
+https://api.correios.com.br (com o seu token/credenciais) e devolve a resposta
+com cabeçalhos CORS. Use somente se a execução local for permitida pela política
+da sua organização. Nada é armazenado intencionalmente pelo script.
+"""
+
+import json
+import re
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+PORTA = int(sys.argv[1]) if len(sys.argv) > 1 else 9876
+DESTINO = "https://api.correios.com.br"
+REPASSAR = ("authorization", "content-type", "accept")
+IGNORAR = {
+    "host", "origin", "referer", "cookie", "connection", "expect",
+    "content-length", "accept-encoding",
+    "access-control-request-method", "access-control-request-headers",
+    "access-control-request-private-network",
+}
+
+
+class Handler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    server_version = "proxy-correios/1.0"
+
+    def log_message(self, fmt, *args):
+        sys.stderr.write("[proxy] %s\n" % (fmt % args))
+
+    def _cors(self):
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS, HEAD")
+        self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type, Accept")
+        self.send_header("Access-Control-Allow-Private-Network", "true")
+        self.send_header("Access-Control-Max-Age", "86400")
+
+    def _responder(self, status, corpo, ctype="application/json; charset=utf-8", head=False):
+        self.send_response(status)
+        self._cors()
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(corpo)))
+        self.end_headers()
+        if not head:
+            self.wfile.write(corpo)
+
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self._cors()
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def do_GET(self):
+        self._repassar("GET")
+
+    def do_HEAD(self):
+        self._repassar("HEAD")
+
+    def do_POST(self):
+        self._repassar("POST")
+
+    def _alvo(self):
+        caminho = self.path
+        if caminho.startswith("/?url="):
+            caminho = caminho[6:]
+        elif caminho.startswith("?url="):
+            caminho = caminho[5:]
+        elif caminho.startswith("/"):
+            caminho = caminho[1:]
+        caminho = caminho.strip()
+        if not caminho:
+            return None
+        if re.match(r"^https?%3A", caminho, re.I):
+            caminho = urllib.parse.unquote(caminho)
+        if not caminho.lower().startswith(("http://", "https://")):
+            caminho = DESTINO + ("" if caminho.startswith("/") else "/") + caminho
+        return caminho
+
+    def _repassar(self, metodo):
+        if self.path in ("/", "/__ping"):
+            corpo = json.dumps({"ok": True, "servico": "proxy-correios", "destino": DESTINO}).encode("utf-8")
+            self._responder(200, corpo, head=(metodo == "HEAD"))
+            return
+        alvo = self._alvo()
+        if not alvo:
+            corpo = json.dumps({"msgs": ["Informe o destino: use http://localhost:%d/{url} ou /{path}" % PORTA]}).encode("utf-8")
+            self._responder(400, corpo)
+            return
+        if not alvo.startswith(DESTINO + "/"):
+            corpo = json.dumps({"msgs": ["Este proxy so repassa chamadas para " + DESTINO]}).encode("utf-8")
+            self._responder(403, corpo)
+            return
+        cab = {}
+        for chave, valor in self.headers.items():
+            k = chave.lower()
+            if k in IGNORAR or k.startswith("sec-"):
+                continue
+            if k in REPASSAR or k.startswith("x-"):
+                cab[chave] = valor
+        if "Accept" not in cab:
+            cab["Accept"] = "application/json"
+        dados = None
+        if metodo == "POST":
+            try:
+                tam = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                tam = 0
+            if tam:
+                dados = self.rfile.read(tam)
+        req = urllib.request.Request(alvo, data=dados, method=metodo)
+        for chave, valor in cab.items():
+            req.add_header(chave, valor)
+        try:
+            with urllib.request.urlopen(req, timeout=40) as r:
+                corpo = r.read()
+                status = r.status
+                ctype = r.headers.get("Content-Type", "application/json")
+        except urllib.error.HTTPError as e:
+            corpo = e.read()
+            status = e.code
+            ctype = e.headers.get("Content-Type", "application/json") if e.headers else "application/json"
+        except Exception as e:
+            corpo = json.dumps({"msgs": ["O proxy nao conseguiu falar com a API dos Correios: " + str(e)]}).encode("utf-8")
+            status = 502
+            ctype = "application/json"
+        self._responder(status, corpo, ctype or "application/json", head=(metodo == "HEAD"))
+
+
+if __name__ == "__main__":
+    print("=" * 62)
+    print("Proxy local dos Correios ATIVO em http://localhost:%d" % PORTA)
+    print("Destino: %s" % DESTINO)
+    print("Mantenha esta janela aberta enquanto usar o BuscaCEP.")
+    print("Para encerrar: Ctrl+C")
+    print("=" * 62)
+    try:
+        ThreadingHTTPServer(("127.0.0.1", PORTA), Handler).serve_forever()
+    except KeyboardInterrupt:
+        print("\nEncerrado.")
+</script>
+<script type="text/plain" id="srcProxyJs">#!/usr/bin/env node
+/*
+ * proxy-correios.js — Proxy local para a API oficial dos Correios (Busca CEP)
+ * Gerado pelo sistema BuscaCEP. Arquivo único, sem instalação (basta Node.js).
+ *
+ * Como usar:
+ *   1) node proxy-correios.js          (porta opcional: node proxy-correios.js 9000)
+ *   2) No BuscaCEP, passo 3: clique em "Usar proxy local" e depois em "Verificar".
+ *   3) No passo 4, clique em "Testar conexão agora".
+ *
+ * O que ele faz: recebe as chamadas do BuscaCEP no seu computador, repassa para
+ * https://api.correios.com.br (com o seu token/credenciais) e devolve a resposta
+ * com cabeçalhos CORS. Use somente se a execução local for permitida pela política
+ * da sua organização. Nada é armazenado intencionalmente pelo script.
+ */
+"use strict";
+
+const http = require("http");
+const https = require("https");
+const { URL } = require("url");
+
+const PORTA = Number(process.argv[2]) || 9876;
+const DESTINO = "https://api.correios.com.br";
+
+function repassar(alvo, metodo, cab, corpo, res) {
+  let u;
+  try { u = new URL(alvo); } catch (e) {
+    const msg = JSON.stringify({ msgs: ["Destino invalido: " + alvo] });
+    res.writeHead(400, { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Content-Length": Buffer.byteLength(msg) });
+    res.end(msg);
+    return;
+  }
+  const opcoes = {
+    hostname: u.hostname,
+    port: u.port || 443,
+    path: u.pathname + u.search,
+    method: metodo,
+    headers: Object.assign({ Host: u.hostname }, cab)
+  };
+  const req = https.request(opcoes, (up) => {
+    const head = {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS, HEAD",
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Accept",
+      "Access-Control-Allow-Private-Network": "true",
+      "Access-Control-Max-Age": "86400",
+      "Content-Type": up.headers["content-type"] || "application/json"
+    };
+    if (up.headers["content-length"]) head["Content-Length"] = up.headers["content-length"];
+    res.writeHead(up.statusCode || 502, head);
+    if (metodo === "HEAD") { up.resume(); res.end(); } else { up.pipe(res); }
+  });
+  req.on("error", (e) => {
+    const msg = JSON.stringify({ msgs: ["O proxy nao conseguiu falar com a API dos Correios: " + e.message] });
+    res.writeHead(502, { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Content-Length": Buffer.byteLength(msg) });
+    res.end(msg);
+  });
+  if (corpo) req.write(corpo);
+  req.end();
+}
+
+const servidor = http.createServer((req, res) => {
+  const corsHead = {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS, HEAD",
+    "Access-Control-Allow-Headers": "Authorization, Content-Type, Accept",
+    "Access-Control-Allow-Private-Network": "true",
+    "Access-Control-Max-Age": "86400"
+  };
+  if (req.method === "OPTIONS") {
+    res.writeHead(204, corsHead);
+    res.end();
+    return;
+  }
+  if (req.url === "/" || req.url === "/__ping") {
+    const corpo = JSON.stringify({ ok: true, servico: "proxy-correios", destino: DESTINO });
+    res.writeHead(200, Object.assign({ "Content-Type": "application/json; charset=utf-8", "Content-Length": Buffer.byteLength(corpo) }, corsHead));
+    res.end(corpo);
+    return;
+  }
+  let alvo = req.url;
+  if (alvo.startsWith("/?url=")) alvo = alvo.slice(6);
+  else if (alvo.startsWith("?url=")) alvo = alvo.slice(5);
+  else if (alvo.startsWith("/")) alvo = alvo.slice(1);
+  alvo = alvo.trim();
+  if (/^https?%3A/i.test(alvo)) { try { alvo = decodeURIComponent(alvo); } catch (e) {} }
+  if (!alvo) {
+    const msg = JSON.stringify({ msgs: ["Informe o destino: use http://localhost:" + PORTA + "/{url} ou /{path}"] });
+    res.writeHead(400, { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Content-Length": Buffer.byteLength(msg) });
+    res.end(msg);
+    return;
+  }
+  if (!/^https?:\/\//i.test(alvo)) alvo = DESTINO + (alvo.startsWith("/") ? "" : "/") + alvo;
+  if (alvo.indexOf(DESTINO + "/") !== 0) {
+    const msg = JSON.stringify({ msgs: ["Este proxy so repassa chamadas para " + DESTINO] });
+    res.writeHead(403, { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Content-Length": Buffer.byteLength(msg) });
+    res.end(msg);
+    return;
+  }
+  const cab = {};
+  ["authorization", "content-type", "accept"].forEach((k) => {
+    const v = req.headers[k];
+    if (v) cab[k] = v;
+  });
+  if (!cab.accept) cab.accept = "application/json";
+  const partes = [];
+  req.on("data", (c) => partes.push(c));
+  req.on("end", () => {
+    repassar(alvo, req.method, cab, partes.length ? Buffer.concat(partes) : null, res);
+  });
+});
+
+servidor.listen(PORTA, "127.0.0.1", () => {
+  console.log("==============================================================");
+  console.log("Proxy local dos Correios ATIVO em http://localhost:" + PORTA);
+  console.log("Destino: " + DESTINO);
+  console.log("Mantenha este terminal aberto enquanto usar o BuscaCEP.");
+  console.log("Para encerrar: Ctrl+C");
+  console.log("==============================================================");
+});
+</script>
+
+<div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="false"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+"use strict";
+/* ============================================================
+   BuscaCEP — Lógica da aplicação
+   Fonte única: API Busca CEP oficial dos Correios (DNE Corporativo)
+   ============================================================ */
+
+/* ---------- Constantes ---------- */
+const UFS = [
+  ["AC","Acre"],["AL","Alagoas"],["AP","Amapá"],["AM","Amazonas"],["BA","Bahia"],
+  ["CE","Ceará"],["DF","Distrito Federal"],["ES","Espírito Santo"],["GO","Goiás"],
+  ["MA","Maranhão"],["MT","Mato Grosso"],["MS","Mato Grosso do Sul"],["MG","Minas Gerais"],
+  ["PA","Pará"],["PB","Paraíba"],["PR","Paraná"],["PE","Pernambuco"],["PI","Piauí"],
+  ["RJ","Rio de Janeiro"],["RN","Rio Grande do Norte"],["RS","Rio Grande do Sul"],
+  ["RO","Rondônia"],["RR","Roraima"],["SC","Santa Catarina"],["SP","São Paulo"],
+  ["SE","Sergipe"],["TO","Tocantins"]
+];
+const TIPO_CEP = {
+  1:"Localidade (município)", 2:"Logradouro (rua, avenida…)", 3:"CEP Promocional",
+  4:"Caixa Postal Comunitária", 5:"Grande Usuário (CEP dedicado)", 6:"Unidade Operacional"
+};
+const LS = { settings:"bc_settings", history:"bc_history", theme:"bc_theme", stats:"bc_stats" };
+const HISTORY_MAX = 25;
+const PAGE_SIZE = 20;
+
+/* ---------- Helpers DOM ---------- */
+const $ = (id) => document.getElementById(id);
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function icon(name, size){ return '<svg width="'+(size||16)+'" height="'+(size||16)+'" aria-hidden="true"><use href="#i-'+name+'"/></svg>'; }
+function fmtCEP(cep){ const d = String(cep||"").replace(/\D/g,""); return d.length===8 ? d.slice(0,5)+"-"+d.slice(5) : (cep||"—"); }
+
+/* ---------- Estado ---------- */
+let settings = {
+  env: "https://api.correios.com.br",
+  authMode: "contrato",
+  idCorreios: "", codigoAcesso: "", numero: "", dr: "",
+  cartao: "", contratoCard: "", drCard: "",
+  remember: true, token: "",
+  proxy: "https://buscacep.rafinha9731-rc.workers.dev{path}"
+};
+let sessionSecrets = { codigoAcesso: "", token: "", tokenExp: 0 };
+let history = [];
+let stats = { count: 0 };
+let endPage = { page: 0, totalKnown: false, totalElements: 0, totalPages: 0 };
+let lastEndParams = null;
+let proxyInternoOK = false;
+
+/* ---------- Persistência ---------- */
+function loadState(){
+  try { Object.assign(settings, JSON.parse(localStorage.getItem(LS.settings) || "{}")); } catch(e){}
+  try { history = JSON.parse(localStorage.getItem(LS.history) || "[]"); } catch(e){ history = []; }
+  try { stats = JSON.parse(localStorage.getItem(LS.stats) || "{count:0}"); } catch(e){ stats = {count:0}; }
+  /* migração de configurações antigas */
+  if (settings.authMode === "cartaocompra") settings.authMode = "contrato";
+  if (settings.authMode === "cartaopostagem" || settings.authMode === "idcorreios") settings.authMode = "contrato";
+  if (settings.usuario && !settings.idCorreios) settings.idCorreios = settings.usuario;
+  if (settings.senha && !settings.codigoAcesso) settings.codigoAcesso = settings.senha;
+  delete settings.usuario; delete settings.senha; delete settings.provider;
+  settings.env = "https://api.correios.com.br"; /* sempre produção */
+  if (settings.authMode !== "token") settings.authMode = "contrato";
+  settings.proxy = "https://buscacep.rafinha9731-rc.workers.dev{path}";
+  settings.remember = !!settings.remember;
+  if (!settings.remember) { settings.codigoAcesso = ""; }
+  sessionSecrets.token = ""; sessionSecrets.tokenExp = 0;
+}
+function saveSettings(){
+  const toPersist = Object.assign({}, settings);
+  toPersist.codigoAcesso = settings.remember ? (settings.codigoAcesso || "") : "";
+  toPersist.remember = !!settings.remember;
+  localStorage.setItem(LS.settings, JSON.stringify(toPersist));
+}
+
+/* ---------- Toasts ---------- */
+function toast(msg, type){
+  const stack = $("toastStack");
+  const t = document.createElement("div");
+  t.className = "toast" + (type === "err" ? " err" : "");
+  t.innerHTML = icon(type === "err" ? "alert" : "check", 17) + "<span>" + esc(msg) + "</span>";
+  stack.appendChild(t);
+  setTimeout(() => { t.classList.add("hide"); setTimeout(() => t.remove(), 300); }, 4200);
+}
+
+/* ---------- Copiar ---------- */
+async function copyText(text, btn){
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; }
+  catch(e){
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      ok = document.execCommand("copy"); ta.remove();
+    } catch(e2){ ok = false; }
+  }
+  if (btn){
+    const old = btn.innerHTML;
+    btn.classList.add("ok"); btn.innerHTML = icon("check", 15);
+    setTimeout(() => { btn.classList.remove("ok"); btn.innerHTML = old; }, 1600);
+  }
+  toast(ok ? "Copiado para a área de transferência." : "Não foi possível copiar automaticamente.", ok ? undefined : "err");
+}
+
+/* ---------- Tema ---------- */
+function applyTheme(theme){
+  document.documentElement.dataset.theme = theme;
+  $("themeBtn").innerHTML = icon(theme === "dark" ? "sun" : "moon", 19);
+  try { localStorage.setItem(LS.theme, theme); } catch(e){}
+}
+$("themeBtn").addEventListener("click", () => {
+  applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+});
+
+/* ---------- Abas ---------- */
+const TABS = [["tabCep","panelCep"],["tabEnd","panelEnd"],["tabRastro","panelRastro"],["tabPlan","panelPlan"]];
+const TELA_TIPO = { tabCep: "cep", tabEnd: "end", tabRastro: "rastro", tabPlan: "plan" };
+let telaTipo = "cep";
+function selectTab(tabId){
+  TABS.forEach(([t,p]) => {
+    const active = t === tabId;
+    $(t).setAttribute("aria-selected", active ? "true" : "false");
+    $(t).tabIndex = active ? 0 : -1;
+    $(p).hidden = !active;
+    if (active) { $(p).appendChild($("resultSection")); $(p).appendChild($("histSection")); }
+  });
+  $("resultSection").hidden = true;
+  $("resultSection").innerHTML = "";
+  $("histSection").hidden = tabId === "tabPlan";
+  telaTipo = TELA_TIPO[tabId] || "cep";
+  $("screenTitle").textContent = { tabCep: "Consultar CEP", tabEnd: "Buscar endereço", tabRastro: "Rastrear objeto", tabPlan: "Validar planilha de CEPs" }[tabId] || "";
+  renderHistory();
+}
+TABS.forEach(([t]) => {
+  $(t).addEventListener("click", () => selectTab(t));
+  $(t).addEventListener("keydown", (ev) => {
+    if (ev.key !== "ArrowRight" && ev.key !== "ArrowLeft") return;
+    ev.preventDefault();
+    const idx = TABS.findIndex(([x]) => x === t);
+    const next = TABS[(idx + (ev.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length][0];
+    selectTab(next); $(next).focus();
+  });
+});
+
+/* ---------- Fonte (badges) ---------- */
+function refreshProviderUI(){
+  $("providerBadgeText").textContent = "Correios — Oficial";
+  $("statProvider").textContent = "Correios (DNE oficial)";
+}
+
+/* ---------- Camada de rede ---------- */
+function withProxy(url){
+  const p = (settings.proxy || "").trim();
+  if (!p) return url;
+  if (p.includes("{url}")) return p.replace("{url}", encodeURIComponent(url));
+  const m = /^https?:\/\/[^\/]+/.exec(url);
+  const path = m ? url.slice(m[0].length) : url;
+  if (p.includes("{path}")) return p.replace("{path}", path);
+  return p + url;
+}
+function b64(str){
+  const bytes = new TextEncoder().encode(str);
+  let bin = "";
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+function parseTokenExpiry(j){
+  try {
+    if (j && j.expiraEm && j.expiraEm.data) {
+      const m = /^(\d{2})\/(\d{2})\/(\d{4})[ T](\d{2}):(\d{2}):(\d{2})/.exec(String(j.expiraEm.data));
+      if (m) { const d = new Date(+m[3], +m[2] - 1, +m[1], +m[4], +m[5], +m[6]); if (!isNaN(d)) return d.getTime() - 30000; }
+    }
+    if (j && j.validade && typeof j.validade.numero === "number" && j.validade.numero > 0) {
+      const un = String(j.validade.unidade || "MINUTOS").toUpperCase();
+      const mult = un.indexOf("HORA") === 0 ? 3600000 : un.indexOf("SEG") === 0 ? 1000 : un.indexOf("DIA") === 0 ? 86400000 : 60000;
+      return Date.now() + Math.max(30000, j.validade.numero * mult - 30000);
+    }
+    if (typeof j.expiresIn === "number" && j.expiresIn > 0) return Date.now() + Math.max(30000, j.expiresIn * 1000 - 30000);
+  } catch(e){}
+  return Date.now() + 25 * 60 * 1000; /* fallback conservador; a renovação em 401 cobre imprecisões */
+}
+async function generateCorreiosToken(st){
+  const s = st || settings;
+  const user = String(s.idCorreios || "").trim();
+  const code = String(s.codigoAcesso || "");
+  if (!user || !code)
+    throw Object.assign(new Error("Informe o usuário idCorreios e o código de acesso às APIs (CWS) no passo 2 das credenciais."), { friendly: true });
+  const base = s.env.replace(/\/+$/, "");
+  let path = "/token/v1/autentica";
+  let body = null;
+  if (s.authMode === "contrato") {
+    path = "/token/v1/autentica/contrato";
+    const numero = String(s.numero || "").trim();
+    if (!numero) throw Object.assign(new Error("Informe o número do contrato no passo 2 das credenciais."), { friendly: true });
+    body = { numero: numero };
+    const dr = String(s.dr || "").replace(/\D/g, "");
+    if (dr) body.dr = parseInt(dr, 10);
+  } else if (s.authMode === "cartaopostagem") {
+    path = "/token/v1/autentica/cartaopostagem";
+    const numero = String(s.cartao || "").trim();
+    if (!numero) throw Object.assign(new Error("Informe o número do cartão de postagem no passo 2 das credenciais."), { friendly: true });
+    body = { numero: numero };
+    const ct = String(s.contratoCard || "").trim();
+    if (ct) body.contrato = ct;
+    const dr = String(s.drCard || "").replace(/\D/g, "");
+    if (dr) body.dr = parseInt(dr, 10);
+  }
+  const headers = { "accept": "application/json", "Authorization": "Basic " + b64(user + ":" + code) };
+  if (body) headers["Content-Type"] = "application/json";
+  let resp;
+  try {
+    resp = await fetch(withProxy(base + path), { method: "POST", headers: headers, body: body ? JSON.stringify(body) : undefined });
+  } catch(e) { throw erroRede(); }
+  if (!resp.ok) {
+    const err = await httpError(resp);
+    if (resp.status === 401)
+      err.message = "Credenciais recusadas pela API (401): o par idCorreios + código de acesso não foi aceito. Confira: (1) o usuário idCorreios; (2) se o código informado é o CÓDIGO DE ACESSO ÀS APIS gerado no CWS (Gestão de acesso a APIs → Gerar código) — não é a senha do Meu Correios; (3) o número do contrato/cartão." + (err.detail ? " Mensagem oficial: " + err.detail : "");
+    throw err;
+  }
+  const j = await resp.json().catch(() => ({}));
+  const token = j.token || j.access_token || j.jwt;
+  if (!token) throw Object.assign(new Error("A API respondeu, mas a resposta não contém token."), { friendly: true });
+  sessionSecrets.token = token;
+  sessionSecrets.tokenExp = parseTokenExpiry(j);
+  return { token: token, exp: sessionSecrets.tokenExp };
+}
+async function getCorreiosToken(){
+  if (settings.authMode === "token") {
+    if (!settings.token) throw Object.assign(new Error("Cole o token Bearer no passo 2 das credenciais (modo Token pronto)."), { friendly: true });
+    return settings.token;
+  }
+  if (sessionSecrets.token && Date.now() < sessionSecrets.tokenExp) return sessionSecrets.token;
+  const t = await generateCorreiosToken();
+  return t.token;
+}
+async function httpError(resp){
+  let detail = "";
+  try {
+    const txt = await resp.text();
+    if (txt) {
+      try {
+        const j = JSON.parse(txt);
+        detail = Array.isArray(j.msgs) ? j.msgs.join(" | ") : (j.msg || j.message || j.erro || j.error || txt.slice(0, 220));
+      } catch(e){ detail = txt.slice(0, 220); }
+    }
+  } catch(e){}
+  const map = {
+    400: "Requisição inválida (400) — verifique os parâmetros informados.",
+    401: "Não autenticado (401) — credenciais ou token ausentes, inválidos ou expirados.",
+    403: "Acesso negado (403) — confira se o contrato possui o serviço API BUSCA CEP (código 86738) e a autorização do token.",
+    404: "Não encontrado (404).",
+    405: "Método não suportado (405).",
+    415: "Tipo de conteúdo não suportado (415).",
+    429: "Muitas requisições (429) — aguarde um instante e tente novamente.",
+    500: "Erro interno do servidor (500).",
+    503: "Serviço temporariamente indisponível (503) — tente novamente em instantes."
+  };
+  let msg;
+  if (/GTW-006/.test(detail)) {
+    msg = "Token inválido ou expirado (HTTP " + resp.status + "). Gere um novo com o botão Testar conexão agora (passo 4) ou cole um token atual no passo 2." + (detail ? " Mensagem oficial: " + detail : "");
+  } else {
+    msg = map[resp.status] || ("Erro HTTP " + resp.status + ".");
+    if (detail) msg += " Mensagem oficial: " + detail;
+    if (/GTW-014/.test(detail)) msg += " → Dica: confira o idCorreios, o código de acesso às APIs do CWS e o número do contrato/cartão informados.";
+  }
+  return Object.assign(new Error(msg), { status: resp.status, friendly: true, detail: detail });
+}
+function erroRede(){
+  const p = (settings.proxy || "").trim();
+  const local = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i.exec(p);
+  let kind = "gw-down", msg = "";
+  if (!p) {
+    kind = "cors";
+    msg = "O navegador não conseguiu concluir a chamada. Isso pode ser CORS, bloqueio da rede corporativa ou indisponibilidade do destino; não permite concluir que o token esteja errado. Confira se o HTML está aberto em uma origem HTTPS permitida e, se necessário, use um intermediário HTTPS autorizado pela sua organização. Não altere as configurações de DNS, gateway ou proxy do Windows.";
+  } else if (local) {
+    kind = "local-down";
+    msg = "O proxy local em " + local[0] + " não respondeu. Baixe o arquivo no passo 3 (proxy-correios.py ou proxy-correios.js), execute-o numa janela de terminal (python proxy-correios.py — ou node proxy-correios.js) e mantenha a janela aberta enquanto usa o sistema. Se usa outra porta, ajuste o campo do passo 3 para http://localhost:PORTA/{url}.";
+  } else {
+    msg = "A chamada falhou antes de chegar aos Correios, através do gateway configurado no passo 3 (" + p + "). Verifique se o endereço está correto e se o serviço está no ar.";
+  }
+  return Object.assign(new Error(msg), { friendly: true, cors: kind === "cors", netKind: kind });
+}
+
+/* ---------- Proxy local (download e verificação) ---------- */
+function downloadFile(nome, texto, mime){
+  const blob = new Blob([texto], { type: mime || "text/plain;charset=utf-8" });
+  const a = document.createElement("a");
+  const url = URL.createObjectURL(blob);
+  a.href = url; a.download = nome;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  toast("Download iniciado: " + nome);
+}
+function proxySrc(id){
+  const el = $(id);
+  return el ? el.textContent.replace(/^\r?\n/, "") : "";
+}
+function localProxyBase(){
+  const p = ($("cfgProxy") ? $("cfgProxy").value : (settings.proxy || "")).trim();
+  const m = /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?/i.exec(p);
+  return m ? m[0] : "http://localhost:9876";
+}
+async function pingLocalProxy(){
+  const out = $("proxyPingOut");
+  out.hidden = false;
+  out.className = "px-out";
+  out.innerHTML = '<svg class="spin" width="16" height="16" aria-hidden="true"><use href="#i-layers"/></svg><div>Verificando o proxy local…</div>';
+  const base = localProxyBase();
+  try {
+    const r = await fetch(base + "/__ping", { cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const j = await r.json().catch(() => null);
+    if (!j || j.ok !== true) throw new Error("resposta inesperada");
+    out.className = "px-out ok";
+    out.innerHTML = icon("check", 16) + '<div><strong>Proxy local ativo em ' + esc(base) + '</strong> — repassando para ' + esc(j.destino || "api.correios.com.br") + '. Agora use o passo 4: <strong>Testar conexão agora</strong>.</div>';
+  } catch(e) {
+    out.className = "px-out fail";
+    out.innerHTML = icon("alert", 16) + '<div><strong>Sem resposta em ' + esc(base) + '.</strong> Baixe o arquivo no passo 3, execute <code>python proxy-correios.py</code> (ou <code>node proxy-correios.js</code>) e tente de novo. Se usa outra porta, informe no campo: <code>http://localhost:PORTA/{url}</code>.</div>';
+  }
+}
+function connHelpButtons(){
+  return '<div class="btn-row" style="margin-top:10px">' +
+    (proxyInternoOK ? '<button class="btn btn-ghost btn-sm js-setinterno-retest" type="button">' + icon("check", 15) + 'Usar proxy interno e repetir a consulta</button>' : '') +
+    '<button class="btn btn-ghost btn-sm js-open-cfg" type="button">' + icon("gear", 15) + 'Abrir opções de conexão (passo 3)</button>' +
+    '</div>';
+}
+const NET_TITULOS = {
+  "cors": "Chamada bloqueada pelo navegador — não é erro de credenciais",
+  "local-down": "O proxy local não está respondendo",
+  "gw-down": "Falha de rede no gateway do passo 3"
+};
+function netKind(err){ return (err && err.netKind) || (err && err.cors ? "cors" : ""); }
+function initFor(h, o){
+  const i = { method: (o && o.method) || "GET", headers: h };
+  if (o && o.body) { h["Content-Type"] = "application/json"; i.body = JSON.stringify(o.body); }
+  return i;
+}
+async function correiosGet(path, opts){
+  const base = settings.env.replace(/\/+$/, "");
+  const url = withProxy(base + path);
+  const token = await getCorreiosToken();
+  const headers = { "accept": "application/json", "Authorization": "Bearer " + token };
+  let resp;
+  try { resp = await fetch(url, initFor(headers, opts)); }
+  catch(e) { throw erroRede(); }
+  if (resp.status === 401 && settings.authMode !== "token") {
+    sessionSecrets.token = ""; sessionSecrets.tokenExp = 0;
+    await generateCorreiosToken();
+    try { resp = await fetch(url, initFor({ "accept": "application/json", "Authorization": "Bearer " + sessionSecrets.token }, opts)); }
+    catch(e2) { throw erroRede(); }
+  }
+  if (!resp.ok) throw await httpError(resp);
+  const data = await resp.json();
+  return { data: data, response: resp };
+}
+
+/* ---------- Normalização ---------- */
+function normCorreios(d){
+  return { fonte: "Correios — DNE oficial", cep: d.cep, uf: d.uf, localidade: d.localidade,
+    logradouro: d.logradouro || "", abreviatura: d.abreviatura, complemento: d.complemento,
+    bairro: d.bairro, tipoCEP: d.tipoCEP, tipoCEPTexto: TIPO_CEP[d.tipoCEP],
+    numeroLocalidade: d.numeroLocalidade, lado: d.lado,
+    numeroInicial: d.numeroInicial, numeroFinal: d.numeroFinal,
+    cepUnidadeOperacional: d.cepUnidadeOperacional, raw: d };
+}
+
+/* ---------- Busca por CEP ---------- */
+async function searchCEP(cepDigits){
+  const cep = cepDigits.replace(/\D/g, "");
+  if (cep.length !== 8 || /^0+$/.test(cep))
+    throw Object.assign(new Error("CEP inválido: informe exatamente 8 dígitos."), { friendly: true });
+  const r = await correiosGet("/cep/v2/enderecos/" + cep);
+  const d = Array.isArray(r.data) ? r.data[0] : r.data;
+  if (!d) throw Object.assign(new Error("CEP não encontrado na base oficial dos Correios."), { status: 404, friendly: true });
+  return normCorreios(d);
+}
+
+/* ---------- Busca por endereço ---------- */
+function buildEndParams(p){
+  const qs = new URLSearchParams();
+  if (p.uf) qs.set("uf", p.uf);
+  if (p.localidade) qs.set("localidade", p.localidade);
+  if (p.bairro) qs.set("bairro", p.bairro);
+  if (p.logradouro) qs.set("logradouro", p.logradouro);
+  if (p.tipoCEP) qs.set("tipoCEP", p.tipoCEP);
+  if (p.tipoLogradouro) qs.set("tipoLogradouro", p.tipoLogradouro);
+  if (p.cepInicial) qs.set("cepInicial", p.cepInicial);
+  if (p.cepFinal) qs.set("cepFinal", p.cepFinal);
+  return qs;
+}
+async function searchAddress(p){
+  const hasAny = p.uf || p.localidade || p.bairro || p.logradouro || p.tipoCEP || p.tipoLogradouro || (p.cepInicial && p.cepFinal);
+  if (!hasAny) throw Object.assign(new Error("Informe pelo menos um filtro de busca (UF, cidade, bairro, logradouro ou faixa de CEP)."), { friendly: true });
+  const qs = buildEndParams(p);
+  qs.set("page", String(p.page || 0)); qs.set("size", String(PAGE_SIZE));
+  const r = await correiosGet("/cep/v2/enderecos?" + qs.toString());
+  let items = [], totalElements = 0, totalPages = 0, known = false;
+  const d = r.data;
+  if (Array.isArray(d)) {
+    items = d;
+    const h = r.response.headers;
+    const tc = h.get("x-total-count") || h.get("X-Total-Count") || h.get("total-elements");
+    if (tc !== null && !isNaN(parseInt(tc, 10))) { totalElements = parseInt(tc, 10); known = totalElements >= 0; totalPages = Math.max(1, Math.ceil(totalElements / PAGE_SIZE)); }
+    else known = false;
+  } else if (d && typeof d === "object") {
+    items = d.content || d.itens || d.items || [];
+    totalElements = d.totalElements != null ? d.totalElements : items.length;
+    totalPages = d.totalPages != null ? d.totalPages : Math.max(1, Math.ceil(totalElements / PAGE_SIZE));
+    known = d.totalElements != null;
+  }
+  return { items: items.map(normCorreios), page: p.page || 0, totalPages: totalPages, totalElements: totalElements, known: known, fonte: "Correios — DNE oficial" };
+}
+
+/* ---------- Renderização do resultado (detalhe) ---------- */
+function addressLine(n){
+  return [n.logradouro, n.complemento, n.bairro, [n.localidade, n.uf].filter(Boolean).join(" - "), fmtCEP(n.cep)]
+    .filter(Boolean).join(", ");
+}
+function renderResult(n){
+  const sec = $("resultSection");
+  sec.hidden = false;
+  const kv = [];
+  const add = (ico, dt, dd, hl) => {
+    if (dd === undefined || dd === null || dd === "") return;
+    kv.push('<div class="kv' + (hl ? " hl" : "") + '"><span class="kv-ico">' + icon(ico, 17) + '</span>' +
+      '<div class="kv-body"><dt>' + esc(dt) + '</dt><dd class="' + (String(dd).trim() ? "" : "empty") + '">' + esc(dd) + '</dd></div>' +
+      '<button class="btn-copy" type="button" data-copy="' + esc(dd) + '" aria-label="Copiar ' + esc(dt) + '">' + icon("copy", 15) + '</button></div>');
+  };
+  add("hash", "CEP", fmtCEP(n.cep), true);
+  add("road", "Logradouro", n.logradouro || "");
+  if (n.abreviatura) add("road", "Abreviatura oficial", n.abreviatura);
+  add("home", "Complemento", n.complemento || "");
+  add("building", "Bairro", n.bairro || "");
+  add("globe", "Localidade / Município", n.localidade || "");
+  add("flag", "UF", n.uf ? n.uf + (n.estado ? " — " + n.estado : "") : "");
+  if (n.regiao) add("map", "Região", n.regiao);
+  if (n.tipoCEPTexto) add("layers", "Tipo de CEP", n.tipoCEP + " — " + n.tipoCEPTexto);
+  if (n.numeroLocalidade !== undefined && n.numeroLocalidade !== null) add("hash", "Número da localidade", String(n.numeroLocalidade));
+  if (n.lado) add("road", "Lado da via", n.lado === "P" ? "P — lado par" : (n.lado === "I" ? "I — lado ímpar" : n.lado));
+  if (n.numeroInicial !== undefined && n.numeroFinal !== undefined && n.numeroInicial !== null && n.numeroFinal !== null)
+    add("pin", "Faixa de numeração", "de " + n.numeroInicial + " até " + n.numeroFinal);
+  if (n.cepUnidadeOperacional) add("mail", "CEP da unidade operacional", fmtCEP(n.cepUnidadeOperacional));
+  if (n.ibge) add("hash", "Código IBGE", n.ibge);
+  if (n.ddd) add("phone", "DDD", n.ddd);
+  if (n.gia) add("hash", "GIA", n.gia);
+  if (n.siafi) add("hash", "SIAFI", n.siafi);
+
+  const query = encodeURIComponent([n.logradouro, n.localidade, n.uf].filter(Boolean).join(", ") + " " + fmtCEP(n.cep));
+  const hasCoords = n.coords && isFinite(n.coords.lat) && isFinite(n.coords.lng);
+  const gmaps = hasCoords ? ("https://www.google.com/maps/search/?api=1&query=" + n.coords.lat + "," + n.coords.lng)
+                          : ("https://www.google.com/maps/search/?api=1&query=" + query);
+  const osm = hasCoords ? ("https://www.openstreetmap.org/?mlat=" + n.coords.lat + "&mlon=" + n.coords.lng + "#map=17/" + n.coords.lat + "/" + n.coords.lng)
+                        : ("https://www.openstreetmap.org/search?query=" + query);
+
+  sec.innerHTML =
+    '<div class="card">' +
+      '<div class="result-head">' +
+        icon("pin", 20) + '<h2>Endereço encontrado</h2>' +
+        '<span class="badge amber">' + icon("mail", 12) + esc(n.fonte) + '</span>' +
+        '<div class="result-actions">' +
+          '<button class="btn btn-ghost btn-sm" id="copyAllBtn" type="button">' + icon("copy", 15) + 'Copiar endereço completo</button>' +
+          '<button class="btn btn-ghost btn-sm" id="shareBtn" type="button">' + icon("ext", 15) + 'Compartilhar</button>' +
+        '</div>' +
+      '</div>' +
+      '<dl class="kv-grid">' + kv.join("") + '</dl>' +
+      '<div class="map-links">' +
+        '<a class="btn btn-ghost btn-sm" href="' + gmaps + '" target="_blank" rel="noopener noreferrer">' + icon("map", 15) + 'Ver no Google Maps</a>' +
+        '<a class="btn btn-ghost btn-sm" href="' + osm + '" target="_blank" rel="noopener noreferrer">' + icon("map", 15) + 'Ver no OpenStreetMap</a>' +
+      '</div>' +
+      '<details class="raw"><summary>Ver resposta JSON bruta da API</summary><pre>' + esc(JSON.stringify(n.raw, null, 2)) + '</pre></details>' +
+    '</div>';
+
+  $("copyAllBtn").addEventListener("click", (ev) => copyText(addressLine(n), ev.currentTarget));
+  $("shareBtn").addEventListener("click", async () => {
+    const data = { title: "Endereço — BuscaCEP", text: addressLine(n) };
+    if (navigator.share) { try { await navigator.share(data); } catch(e){} }
+    else copyText(addressLine(n));
+  });
+  sec.querySelectorAll(".btn-copy").forEach(b => b.addEventListener("click", () => copyText(b.dataset.copy, b)));
+  sec.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+/* ---------- Renderização da lista (busca por endereço) ---------- */
+function renderList(res){
+  const sec = $("resultSection");
+  sec.hidden = false;
+  if (!res.items.length) {
+    sec.innerHTML = '<div class="status info">' + icon("info", 19) +
+      '<div><span class="st-title">Nenhum endereço encontrado</span>Tente ampliar os filtros: remova o bairro, use parte do nome do logradouro ou verifique a cidade e a UF.</div></div>';
+    return;
+  }
+  const rows = res.items.map((n, i) =>
+    '<button class="addr-item" type="button" data-idx="' + i + '">' +
+      '<span class="ai-col"><span class="ai-street">' + esc(n.logradouro || n.nome || "(sem logradouro)") + '</span>' +
+        (n.complemento ? '<span class="ai-sub">' + esc(n.complemento) + '</span>' : "") + '</span>' +
+      '<span class="ai-col">' + esc(n.bairro || "—") + '</span>' +
+      '<span class="ai-col">' + esc(n.localidade || "—") + '</span>' +
+      '<span class="ai-col ai-uf">' + esc(n.uf || "—") + '</span>' +
+      '<span class="ai-cep">' + esc(fmtCEP(n.cep)) + '</span>' +
+    '</button>').join("");
+  const headHtml = '<div class="addr-head"><span>Logradouro</span><span>Bairro</span><span>Cidade</span><span>UF</span><span>CEP</span></div>';
+  const pagerHtml = ((res.known ? res.totalPages > 1 : res.items.length === PAGE_SIZE)) ?
+    '<div class="pager">' +
+      '<button class="btn btn-ghost btn-sm" id="pgPrev" type="button"' + (res.page <= 0 ? " disabled" : "") + '>' + icon("left", 15) + 'Anterior</button>' +
+      '<span class="pg-info">Página ' + (res.page + 1) + (res.known ? " de " + res.totalPages + " — " + res.totalElements + " registros" : "") + '</span>' +
+      '<button class="btn btn-ghost btn-sm" id="pgNext" type="button"' + (res.known && res.page + 1 >= res.totalPages ? " disabled" : "") + '>Próxima' + icon("right", 15) + '</button>' +
+    '</div>' : "";
+  sec.innerHTML =
+    '<div class="card">' +
+      '<div class="result-head">' + icon("road", 20) + '<h2>Endereços encontrados</h2>' +
+        '<span class="badge amber">' + icon("mail", 12) + esc(res.fonte) + '</span>' +
+      '</div>' +
+      '<div class="list-meta">Clique em um item para ver o detalhamento completo.' + (res.known ? " Total: <strong>" + res.totalElements + "</strong>." : "") + '</div>' +
+      '<div class="addr-list"><div class="addr-inner">' + headHtml + rows + '</div></div>' + pagerHtml +
+    '</div>';
+  sec.querySelectorAll(".addr-item").forEach(b => b.addEventListener("click", () => renderResult(res.items[parseInt(b.dataset.idx, 10)])));
+  const prev = $("pgPrev"), next = $("pgNext");
+  if (prev) prev.addEventListener("click", () => runAddressSearch(endPage.page - 1));
+  if (next) next.addEventListener("click", () => runAddressSearch(endPage.page + 1));
+  sec.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+/* ---------- Handlers: busca CEP ---------- */
+function maskCEPInput(input){
+  const d = input.value.replace(/\D/g, "").slice(0, 8);
+  input.value = d.length > 5 ? d.slice(0, 5) + "-" + d.slice(5) : d;
+}
+$("cepInput").addEventListener("input", (e) => { maskCEPInput(e.target); e.target.classList.remove("invalid"); $("cepMsg").textContent = ""; });
+$("cepInput").addEventListener("paste", () => setTimeout(() => maskCEPInput($("cepInput")), 0));
+document.querySelectorAll(".chip[data-cep]").forEach(c => c.addEventListener("click", () => {
+  $("cepInput").value = fmtCEP(c.dataset.cep);
+  runCepSearch();
+}));
+$("cepForm").addEventListener("submit", (ev) => { ev.preventDefault(); runCepSearch(); });
+
+async function runCepSearch(){
+  const input = $("cepInput");
+  const digits = input.value.replace(/\D/g, "");
+  const msg = $("cepMsg");
+  if (digits.length !== 8) {
+    input.classList.add("invalid");
+    msg.textContent = "Informe os 8 dígitos do CEP.";
+    input.focus();
+    return;
+  }
+  const btn = $("cepBtn");
+  btn.disabled = true;
+  btn.innerHTML = '<svg class="spin" width="17" height="17" aria-hidden="true"><use href="#i-layers"/></svg>Consultando…';
+  msg.textContent = "";
+  showSkeleton();
+  try {
+    const n = await searchCEP(digits);
+    renderResult(n);
+    bumpStats();
+    addHistory({ tipo: "cep", label: fmtCEP(digits), sub: [n.logradouro, n.localidade, n.uf].filter(Boolean).join(" · "), params: { cep: digits } });
+  } catch(err) {
+    showError(err);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = icon("search", 17) + "Consultar";
+  }
+}
+
+/* ---------- Rastreamento de objetos (API SRO Rastro) ---------- */
+const RASTRO_RE = /^[A-Za-z]{2}\d{9}[A-Za-z]{2}$/;
+function parseObjetos(txt){
+  return Array.from(new Set(String(txt || "").toUpperCase().split(/[\s,;]+/).filter(Boolean)));
+}
+function fmtDataHora(iso){
+  const d = new Date(iso);
+  return (!iso || isNaN(d)) ? "" : d.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+}
+function fmtDataCurta(iso){
+  const d = new Date(iso);
+  return (!iso || isNaN(d)) ? "" : d.toLocaleDateString("pt-BR");
+}
+function localEvento(ev){
+  const u = ev.unidade || {}, e = u.endereco || {};
+  return [u.nome, [e.cidade, e.uf].filter(Boolean).join(" - ")].filter(Boolean).join(" · ");
+}
+async function searchRastro(codes, resultado){
+  if (codes.length === 1) {
+    const r = await correiosGet("/srorastro/v1/objetos/" + encodeURIComponent(codes[0]) + "?resultado=" + resultado);
+    return r.data;
+  }
+  const r = await correiosGet("/srorastro/v1/objetos?codigosObjetos=" + codes.map(encodeURIComponent).join(",") + "&resultado=" + resultado);
+  return r.data;
+}
+function ordenaEventos(o){
+  return (o.eventos || []).slice().sort((a, b) => new Date(b.dtHrCriado) - new Date(a.dtHrCriado));
+}
+function renderRastro(sro){
+  const sec = $("resultSection");
+  sec.hidden = false;
+  const objs = (sro && sro.objetos) || [];
+  if (!objs.length) {
+    sec.innerHTML = '<div class="status info">' + icon("info", 19) + '<div><span class="st-title">Nenhum objeto retornado</span>A API não trouxe informações para o(s) código(s) informado(s).</div></div>';
+    return;
+  }
+  sec.innerHTML = objs.map(o => {
+    const evs = ordenaEventos(o);
+    const entregue = evs.some(e => /entregue ao destinat/i.test(e.descricao || ""));
+    const pills = [];
+    if (entregue) pills.push('<span class="rt-pill ok">Entregue</span>');
+    if (o.tipoPostal && o.tipoPostal.nome) pills.push('<span class="rt-pill">' + esc(o.tipoPostal.nome) + '</span>');
+    if (o.dtPrevista) pills.push('<span class="rt-pill">Previsão: ' + esc(fmtDataCurta(o.dtPrevista)) + '</span>');
+    if (o.peso) pills.push('<span class="rt-pill">' + esc(o.peso) + ' g</span>');
+    const acts = '<div class="rt-acts"><button class="btn btn-ghost btn-sm" type="button" data-act="ar" data-cod="' + esc(o.codObjeto) + '">AR digital</button><button class="btn btn-ghost btn-sm" type="button" data-act="img" data-cod="' + esc(o.codObjeto) + '">Imagem de baixa</button></div>';
+    let body;
+    if (!evs.length) {
+      body = '<p class="hint">' + esc(o.mensagem || "Sem eventos registrados para este objeto.") + '</p>';
+    } else {
+      body = '<ol class="tl">' + evs.map((ev, i) => {
+        const extra = [];
+        if (ev.detalhe) extra.push(ev.detalhe);
+        if (ev.unidadeDestino && ev.unidadeDestino.nome) extra.push("Destino: " + ev.unidadeDestino.nome);
+        if (ev.recebedor && ev.recebedor.nome) extra.push("Recebido por: " + ev.recebedor.nome);
+        if (ev.comentario) extra.push(ev.comentario);
+        const done = i === 0 && /entregue ao destinat/i.test(ev.descricao || "");
+        return '<li' + (done ? ' class="done"' : "") + '><div class="tl-d">' + esc(ev.descricao || ev.descCodigo || "Evento " + (ev.codigo || "")) + '</div>' +
+          '<div class="tl-m">' + esc([fmtDataHora(ev.dtHrCriado), localEvento(ev)].filter(Boolean).join(" · ")) + '</div>' +
+          (extra.length ? '<div class="tl-x">' + esc(extra.join(" — ")) + '</div>' : "") + '</li>';
+      }).join("") + '</ol>';
+    }
+    return '<div class="card rt-obj"><div class="result-head">' + icon("map", 20) + '<h2>' + esc(o.codObjeto) + '</h2>' +
+      '<button class="btn-copy" type="button" data-copy="' + esc(o.codObjeto) + '" aria-label="Copiar código" style="margin-left:auto">' + icon("copy", 15) + '</button></div>' +
+      (pills.length ? '<div class="rt-meta">' + pills.join("") + '</div>' : "") + acts + '<div class="rt-media"></div>' + body + '</div>';
+  }).join("");
+  sec.querySelectorAll(".btn-copy").forEach(b => b.addEventListener("click", () => copyText(b.dataset.copy, b)));
+  sec.querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", () => loadMidia(b)));
+  sec.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+function mimeDe(b64, dado){
+  if (dado && /^(image|application)\//.test(dado)) return dado;
+  if (b64.indexOf("JVBER") === 0) return "application/pdf";
+  return b64.indexOf("iVBOR") === 0 ? "image/png" : "image/jpeg";
+}
+function midiaHtml(b64, mime, legenda){
+  const src = "data:" + mime + ";base64," + b64;
+  const cap = legenda ? '<div class="tl-m">' + esc(legenda) + '</div>' : "";
+  if (/pdf/.test(mime)) return '<div class="rt-fig"><a class="btn btn-ghost btn-sm" href="' + src + '" download="documento.pdf">Baixar PDF</a>' + cap + '</div>';
+  return '<div class="rt-fig"><img src="' + src + '" alt="Imagem do objeto">' + cap + '</div>';
+}
+async function buscaAR(cod){
+  const r = await correiosGet("/srorastro/v1/ar-digital?objetos=" + encodeURIComponent(cod));
+  const lista = Array.isArray(r.data) ? r.data : [];
+  const it = lista.find(x => x.objeto === cod) || lista[0];
+  if (!it) return '<p class="hint">Nenhum AR digital encontrado para este objeto.</p>';
+  if (!it.imagemBase64) return '<p class="hint">' + esc((it.resultadoProcessamento && it.resultadoProcessamento.resultado) || "AR digital indisponível para este objeto.") + '</p>';
+  return midiaHtml(it.imagemBase64, mimeDe(it.imagemBase64, it.contentType), "AR digital" + (it.dataBaixa ? " · baixa em " + fmtDataHora(it.dataBaixa) : ""));
+}
+async function buscaImagemBaixa(cod, box){
+  const rec = await correiosGet("/srorastro/v1/objetos/imagens", { method: "POST", body: [cod] });
+  const num = rec.data && rec.data.numero;
+  if (!num) throw new Error("A API não retornou o número do recibo.");
+  for (let i = 0; i < 10; i++) {
+    box.innerHTML = '<p class="hint">Processando a solicitação… (' + (i + 1) + '/10)</p>';
+    await new Promise(res => setTimeout(res, 3000));
+    let r;
+    try { r = await correiosGet("/srorastro/v1/recibo/" + encodeURIComponent(num)); }
+    catch(e) { if (i === 9) throw e; continue; }
+    const lista = Array.isArray(r.data) ? r.data : [];
+    const obj = lista.find(x => x.objeto === cod) || lista[0];
+    if (obj) {
+      const imgs = (obj.imagens || []).filter(x => x.imagem);
+      if (!imgs.length) return '<p class="hint">' + esc(obj.observacao || "Sem imagem de baixa para este objeto.") + '</p>';
+      return imgs.map(x => midiaHtml(x.imagem, mimeDe(x.imagem), x.comentario)).join("");
+    }
+  }
+  return '<p class="hint">A solicitação ainda está em processamento. Tente novamente em instantes (recibo ' + esc(num) + ').</p>';
+}
+async function loadMidia(btn){
+  const cod = btn.dataset.cod, box = btn.closest(".rt-obj").querySelector(".rt-media");
+  const rotulo = btn.textContent;
+  btn.disabled = true; btn.textContent = "Carregando…";
+  box.innerHTML = '<p class="hint">Consultando…</p>';
+  try { box.innerHTML = btn.dataset.act === "ar" ? await buscaAR(cod) : await buscaImagemBaixa(cod, box); }
+  catch(err) { box.innerHTML = '<p class="hint" style="color:var(--danger)">' + esc(err.message || "Não foi possível obter o arquivo.") + '</p>'; }
+  finally { btn.disabled = false; btn.textContent = rotulo; }
+}
+async function runRastro(){
+  const input = $("rastroInput"), msg = $("rastroMsg"), btn = $("rastroBtn");
+  const codes = parseObjetos(input.value);
+  const resultado = $("rastroRes").value;
+  input.classList.remove("invalid"); msg.textContent = "";
+  const ruins = codes.filter(c => !RASTRO_RE.test(c));
+  if (!codes.length) { msg.textContent = "Informe ao menos um código de objeto."; input.classList.add("invalid"); input.focus(); return; }
+  if (ruins.length) { msg.textContent = "Código(s) inválido(s): " + ruins.slice(0, 5).join(", ") + (ruins.length > 5 ? "…" : "") + " — use o formato AA123456789BR."; input.classList.add("invalid"); input.focus(); return; }
+  if (codes.length > 50) { msg.textContent = "Máximo de 50 objetos por consulta (informados: " + codes.length + ")."; input.classList.add("invalid"); return; }
+  btn.disabled = true;
+  btn.innerHTML = '<svg class="spin" width="17" height="17" aria-hidden="true"><use href="#i-layers"/></svg>Rastreando…';
+  showSkeleton();
+  try {
+    const sro = await searchRastro(codes, resultado);
+    renderRastro(sro);
+    bumpStats();
+    const first = ((sro.objetos || [])[0]) || {};
+    const ult = ordenaEventos(first)[0];
+    addHistory({ tipo: "rastro", label: codes.length === 1 ? codes[0] : codes[0] + " +" + (codes.length - 1),
+      sub: codes.length === 1 ? ((ult && ult.descricao) || "Sem eventos") : codes.length + " objetos",
+      params: { codigos: codes, resultado: resultado } });
+  } catch(err) {
+    showError(err);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = icon("search", 17) + "Rastrear";
+  }
+}
+$("rastroForm").addEventListener("submit", (ev) => { ev.preventDefault(); runRastro(); });
+$("rastroInput").addEventListener("keydown", (ev) => { if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); runRastro(); } });
+
+/* ---------- Validação de planilha de CEPs ---------- */
+const PLAN = { rows: [], cols: [], res: [], M: {} };
+const PLAN_CAMPOS = [
+  ["cep", "Coluna do CEP", /cep|postal/i], ["logradouro", "Logradouro / endereço", /logradouro|endere[cç]o|rua|avenida/i],
+  ["numero", "Número (opcional)", /^n[uú]m|^n[ºo°]$/i], ["bairro", "Bairro (opcional)", /bairro/i],
+  ["cidade", "Cidade", /cidade|munic[ií]pio|localidade/i], ["uf", "UF", /^uf$|estado/i]
+];
+const normTxt = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+const fmtCep = c => c ? c.slice(0, 5) + "-" + c.slice(5) : "";
+function planFatal(e){ return !!e && (e.status === 401 || e.status === 403 || e.status >= 500 || (e.friendly && !e.status) || !!netKind(e)); }
+function planNome(t){
+  return String(t || "").split(/[,;]| - | – /)[0].trim()
+    .replace(/^(rua|r|avenida|av|alameda|al|travessa|tv|pra[cç]a|p[cç]a|estrada|estr|rodovia|rod|largo|lgo|viela|via)\.?\s+/i, "");
+}
+function planNum(row, M){
+  const bruto = M.numero ? row[M.numero] : (String(row[M.logradouro] || "").match(/(?:,|-|–|\bn[ºo°.]?)\s*(\d{1,6})\b/) || [])[1];
+  const n = parseInt(String(bruto || "").replace(/\D/g, ""), 10);
+  return isNaN(n) ? 0 : n;
+}
+/* ---------- Sugestão de correção de logradouro ---------- */
+/* Só entra quando a busca exata não retorna nada. Nunca inventa CEP:
+   toda sugestão vem de um registro real do DNE e precisa de conferência
+   humana antes de ser usada — por isso o status é "Sugestão", e não
+   "Corrigido" automático (exceto grafia idêntica após normalização). */
+function planChave(t){ return normTxt(planNome(t)).replace(/[^a-z0-9]/g, ""); }
+function planTokens(t){ return normTxt(planNome(t)).split(/[^a-z0-9]+/).filter(function(w){ return w.length >= 3 && ["de", "do", "da", "dos", "das"].indexOf(w) < 0; }); }
+function planLev(a, b){
+  if (a === b) return 0;
+  if (!a.length) return b.length;
+  if (!b.length) return a.length;
+  let prev = [], cur = [];
+  for (let j = 0; j <= b.length; j++) prev[j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    cur[0] = i;
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    const tmp = prev; prev = cur; cur = tmp;
+  }
+  return prev[b.length];
+}
+function planSimChave(a, b){
+  if (!a || !b) return 0;
+  if (a === b) return 1;
+  return 1 - planLev(a, b) / Math.max(a.length, b.length);
+}
+function planSimLogr(informado, oficial){
+  const a = planChave(informado), b = planChave(oficial);
+  if (!a || !b) return 0;
+  const chave = planSimChave(a, b);
+  const ta = planTokens(informado), tb = planTokens(oficial);
+  let tok = 0;
+  if (ta.length && tb.length) {
+    let soma = 0;
+    ta.forEach(function(w){
+      let melhor = 0;
+      tb.forEach(function(v){ melhor = Math.max(melhor, planSimChave(w, v)); });
+      soma += melhor;
+    });
+    tok = soma / ta.length;
+  }
+  /* Peso maior no nome inteiro sem hífen/espaço: é o que resolve
+     "Ben te vi" (bentevi) x "Bem-te-vi" (bemtevi) — 1 letra de diferença. */
+  return 0.65 * chave + 0.35 * tok;
+}
+function planLimiar(logr){ return planChave(logr).length <= 4 ? 0.80 : 0.70; }
+function planVariantesLogr(logr){
+  const base = String(logr || "").trim().replace(/\s+/g, " ");
+  const semHifen = base.replace(/-/g, " ");
+  const out = [];
+  [base, semHifen, base.replace(/ /g, "-"), semHifen.replace(/ /g, ""), normTxt(base), normTxt(semHifen).replace(/ /g, "-")].forEach(function(v){
+    if (v && v !== base && out.indexOf(v) < 0) out.push(v);
+  });
+  return out.slice(0, 4);
+}
+function planExtrairItens(r){
+  const d = r && r.data;
+  if (Array.isArray(d)) return { itens: d, total: d.length };
+  if (d && typeof d === "object") {
+    const itens = d.itens || d.content || d.items || [];
+    const total = d.totalElements != null ? d.totalElements : (d.total != null ? d.total : itens.length);
+    return { itens: itens, total: total };
+  }
+  return { itens: [], total: 0 };
+}
+async function planBuscarPorLogr(uf, cidade, logr){
+  try {
+    const qs = new URLSearchParams({ uf: uf, localidade: cidade, logradouro: logr, size: "100" });
+    const r = await correiosGet("/cep/v2/enderecos?" + qs.toString());
+    return planExtrairItens(r).itens;
+  } catch(e) { if (planFatal(e)) throw e; return []; }
+}
+async function planBuscarAmplo(uf, cidade, bairro, maxPag){
+  const out = [], vistos = new Set();
+  for (let page = 0; page < maxPag; page++) {
+    try {
+      const qs = new URLSearchParams({ uf: uf, localidade: cidade, size: "100", page: String(page) });
+      if (bairro) qs.set("bairro", bairro);
+      const r = await correiosGet("/cep/v2/enderecos?" + qs.toString());
+      const ex = planExtrairItens(r);
+      ex.itens.forEach(function(e){
+        const cep = String(e.cep || "").replace(/\D/g, "");
+        if (cep && !vistos.has(cep)) { vistos.add(cep); out.push(e); }
+      });
+      if (ex.itens.length < 100) break;
+      if (ex.total && out.length >= ex.total) break;
+    } catch(e) { if (planFatal(e)) throw e; break; }
+  }
+  return out;
+}
+function planRankear(candidatos, logr, row, M){
+  const num = planNum(row, M);
+  const bairroPlan = M.bairro ? String(row[M.bairro] || "").trim() : "";
+  let lista = candidatos.filter(function(e){ return e.cep; });
+  if (bairroPlan) {
+    const b = lista.filter(function(e){ return normTxt(e.bairro) === normTxt(bairroPlan); });
+    if (b.length) lista = b;
+  }
+  const porNome = {};
+  lista.forEach(function(e){
+    const nome = planNome(e.logradouro || e.nome || "");
+    let sim = planSimLogr(logr, nome);
+    if (num && e.numeroInicial && e.numeroFinal && num >= e.numeroInicial && num <= e.numeroFinal) sim = Math.min(1, sim + 0.05);
+    const chave = planChave(nome);
+    if (!chave) return;
+    const cep = String(e.cep).replace(/\D/g, "");
+    if (!porNome[chave] || sim > porNome[chave].sim) {
+      porNome[chave] = { cep: cep, logradouro: e.logradouro || e.nome || "", sim: sim, end: planEnd(e) };
+    }
+  });
+  return Object.keys(porNome).map(function(k){ return porNome[k]; }).sort(function(a, b){ return b.sim - a.sim; });
+}
+function planAplicarSugestao(x, ranked, logr, parcial){
+  const top = ranked[0], pct = Math.round(top.sim * 100);
+  x.sugNome = top.logradouro;
+  x.sim = pct;
+  x.sug = ranked.slice(0, 3).map(function(e){ return fmtCep(e.cep); }).join(" | ");
+  x.end = top.end;
+  if (top.sim >= 0.95) {
+    x.st = "Corrigido";
+    x.obs = "Grafia ajustada (hífen/espaço/acento): \"" + logr + "\" → \"" + planNome(top.logradouro) + "\" (" + pct + "% similar).";
+  } else {
+    x.st = "Sugestão";
+    x.obs = "Possível correção: \"" + planNome(top.logradouro) + "\" (" + pct + "% similar). Confira antes de usar — não foi aplicado automaticamente." +
+      (ranked.length > 1 ? " Outras opções: " + ranked.slice(1, 3).map(function(e){ return planNome(e.logradouro) + " (" + fmtCep(e.cep) + ")"; }).join("; ") + "." : "") +
+      (parcial ? " Busca ampla limitada aos primeiros registros da cidade; informe o bairro para refinar." : "");
+  }
+  return true;
+}
+async function planSugerirCorrecao(x, row, M, uf, cidade, logr){
+  const limiar = planLimiar(logr);
+  const candidatos = [], vistosCep = new Set();
+  const add = function(itens){
+    (itens || []).forEach(function(e){
+      const cep = String(e.cep || "").replace(/\D/g, "");
+      if (cep && !vistosCep.has(cep)) { vistosCep.add(cep); candidatos.push(e); }
+    });
+  };
+  /* 1) Variantes de grafia (hífen, espaço, acento, tudo junto). */
+  const variantes = planVariantesLogr(logr);
+  for (const v of variantes) add(await planBuscarPorLogr(uf, cidade, v));
+  let ranked = planRankear(candidatos, logr, row, M);
+  if (ranked.length && ranked[0].sim >= limiar) return planAplicarSugestao(x, ranked, logr, false);
+  /* 2) Trecho mais distintivo do nome (ex.: "bem" em "Ben te vi"). */
+  const tokens = planTokens(logr).sort(function(a, b){ return b.length - a.length; });
+  if (tokens.length && tokens[0].length >= 3) add(await planBuscarPorLogr(uf, cidade, tokens[0]));
+  ranked = planRankear(candidatos, logr, row, M);
+  if (ranked.length && ranked[0].sim >= limiar) return planAplicarSugestao(x, ranked, logr, false);
+  /* 3) Busca ampla: logradouros do bairro (se houver), depois da cidade,
+        comparados localmente por similaridade. Limitada para não estourar
+        a API em cidades muito grandes. */
+  const bairro = M.bairro ? String(row[M.bairro] || "").trim() : "";
+  if (bairro) {
+    add(await planBuscarAmplo(uf, cidade, bairro, 3));
+    ranked = planRankear(candidatos, logr, row, M);
+    if (ranked.length && ranked[0].sim >= limiar) return planAplicarSugestao(x, ranked, logr, false);
+  }
+  add(await planBuscarAmplo(uf, cidade, "", 3));
+  ranked = planRankear(candidatos, logr, row, M);
+  if (ranked.length && ranked[0].sim >= limiar) return planAplicarSugestao(x, ranked, logr, true);
+  return false;
+}
+function planEnd(d){
+  return [d.logradouro || d.nome, d.bairro, [d.localidade, d.uf].filter(Boolean).join(" - ")].filter(Boolean).join(", ");
+}
+async function planLoad(file){
+  const msg = $("planMsg");
+  msg.textContent = "";
+  if (typeof XLSX === "undefined") { msg.textContent = "Não foi possível carregar o leitor de planilhas (é preciso estar online para abrir este recurso)."; return; }
+  try {
+    const wb = XLSX.read(await file.arrayBuffer(), { type: "array" });
+    PLAN.rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "", raw: false });
+  } catch(e) { msg.textContent = "Não consegui ler esse arquivo. Confira se é .xlsx, .xls ou .csv."; return; }
+  if (!PLAN.rows.length) { msg.textContent = "A planilha está vazia."; return; }
+  PLAN.cols = Object.keys(PLAN.rows[0]);
+  $("planMap").innerHTML = PLAN_CAMPOS.map(([k, rot, re]) => {
+    const g = PLAN.cols.find(c => re.test(c)) || "";
+    return '<div class="field"><label for="pm_' + k + '">' + rot + '</label><select class="input" id="pm_' + k + '"><option value="">—</option>' +
+      PLAN.cols.map(c => '<option value="' + esc(c) + '"' + (c === g ? " selected" : "") + '>' + esc(c) + '</option>').join("") + '</select></div>';
+  }).join("");
+  $("planMap").hidden = false;
+  $("planRun").disabled = false;
+  $("planDl").hidden = true; $("planOut").innerHTML = ""; $("planStats").innerHTML = "";
+  msg.textContent = PLAN.rows.length + " linhas carregadas. Confira as colunas e clique em Validar CEPs.";
+}
+async function planBuscaEndereco(x){
+  const row = PLAN.rows[x.i], M = PLAN.M;
+  const uf = String(row[M.uf] || "").trim().toUpperCase().slice(0, 2), cidade = String(row[M.cidade] || "").trim(), logr = planNome(row[M.logradouro]);
+  if (!uf || !cidade || !logr) { x.st = "Sem dados"; x.obs = "Faltam UF, cidade ou logradouro na planilha."; return; }
+  let itens = [];
+  try {
+    const qs = new URLSearchParams({ uf: uf, localidade: cidade, logradouro: logr, size: "100" });
+    const r = await correiosGet("/cep/v2/enderecos?" + qs.toString());
+    itens = (r.data && r.data.itens) || [];
+  } catch(e) { if (planFatal(e)) throw e; }
+  const vistos = new Set();
+  let c = itens.filter(e => e.cep && !vistos.has(e.cep) && vistos.add(e.cep));
+  if (!c.length) {
+    try { if (await planSugerirCorrecao(x, row, M, uf, cidade, logr)) return; }
+    catch(e) { if (planFatal(e)) throw e; }
+    x.st = "Não encontrado"; x.obs = "Nenhum CEP localizado para este endereço, nem sugestão de correção no DNE para esta UF/cidade."; return;
+  }
+  if (M.bairro && row[M.bairro]) { const b = c.filter(e => normTxt(e.bairro) === normTxt(row[M.bairro])); if (b.length) c = b; }
+  const num = planNum(row, M);
+  if (num) { const n = c.filter(e => (e.numeroInicial && e.numeroFinal) ? (num >= e.numeroInicial && num <= e.numeroFinal) : true); if (n.length) c = n; }
+  if (c.length === 1) { x.st = "Corrigido"; x.sug = fmtCep(String(c[0].cep).replace(/\D/g, "")); x.end = planEnd(c[0]); }
+  else { x.st = "Conferir"; x.sug = c.slice(0, 3).map(e => fmtCep(String(e.cep).replace(/\D/g, ""))).join(" | "); x.obs = c.length + " CEPs possíveis para esta rua; confira o número e o lado."; }
+}
+async function planRun(){
+  const msg = $("planMsg"), btn = $("planRun");
+  PLAN.M = {}; PLAN_CAMPOS.forEach(([k]) => { PLAN.M[k] = $("pm_" + k).value; });
+  const M = PLAN.M;
+  if (!M.cep) { msg.textContent = "Escolha a coluna do CEP."; return; }
+  btn.disabled = true; $("planDl").hidden = true;
+  PLAN.res = PLAN.rows.map((r, i) => {
+    let d = String(r[M.cep] || "").replace(/\D/g, "");
+    if (d.length >= 5 && d.length < 8) d = d.padStart(8, "0");
+    return { i: i, cep: d.length === 8 && !/^0+$/.test(d) ? d : "", st: "", sug: "", end: "", obs: "", sugNome: "", sim: "" };
+  });
+  try {
+    const unicos = Array.from(new Set(PLAN.res.filter(x => x.cep).map(x => x.cep)));
+    const achados = new Map();
+    for (let k = 0; k < unicos.length; k += 20) {
+      const lote = unicos.slice(k, k + 20);
+      msg.textContent = "Validando CEPs… " + Math.min(k + 20, unicos.length) + " de " + unicos.length;
+      try {
+        const r = await correiosGet("/cep/v2/enderecos?size=20&" + lote.map(c => "cep=" + c).join("&"));
+        ((r.data && r.data.itens) || []).forEach(e => achados.set(String(e.cep).replace(/\D/g, ""), e));
+      } catch(e) {
+        if (planFatal(e)) throw e;
+        for (const c of lote) {
+          try { const r = await correiosGet("/cep/v2/enderecos/" + c); const d = Array.isArray(r.data) ? r.data[0] : r.data; if (d) achados.set(c, d); }
+          catch(e2) { if (planFatal(e2)) throw e2; }
+        }
+      }
+    }
+    PLAN.res.forEach(x => { const d = achados.get(x.cep); if (d) { x.st = "Válido"; x.end = planEnd(d); } });
+    const falhos = PLAN.res.filter(x => !x.st);
+    let n = 0, feitos = 0;
+    const worker = async () => { while (n < falhos.length) { const x = falhos[n++]; await planBuscaEndereco(x); msg.textContent = "Buscando CEP pelo endereço… " + (++feitos) + " de " + falhos.length; } };
+    await Promise.all([worker(), worker(), worker()]);
+    msg.textContent = "Concluído.";
+    planRender();
+  } catch(e) {
+    msg.textContent = (e && e.message) || "A validação foi interrompida.";
+  } finally { btn.disabled = false; }
+}
+function planRender(){
+  const cont = st => PLAN.res.filter(x => x.st === st).length;
+  const pill = (t, c) => '<span class="rt-pill ' + c + '">' + t + '</span>';
+  $("planStats").innerHTML = pill(PLAN.res.length + " linhas", "") + pill(cont("Válido") + " válidos", "ok") + pill(cont("Corrigido") + " corrigidos", "ok") +
+    pill(cont("Sugestão") + " sugestões de correção", "warn") + pill(cont("Conferir") + " a conferir", "warn") + pill((cont("Não encontrado") + cont("Sem dados")) + " sem solução", "bad");
+  $("planAllRow").style.display = "block";
+  const todos = $("planAll").checked, M = PLAN.M;
+  const lin = PLAN.res.filter(x => todos || x.st !== "Válido");
+  const cls = { "Válido": "ok", "Corrigido": "ok", "Conferir": "warn", "Sugestão": "warn" };
+  $("planOut").innerHTML = lin.length ? '<table class="plan-tbl"><thead><tr><th>Linha</th><th>CEP informado</th><th>Situação</th><th>CEP sugerido</th><th>Endereço encontrado</th><th>Observação</th></tr></thead><tbody>' +
+    lin.map(x => '<tr><td>' + (x.i + 2) + '</td><td>' + esc(PLAN.rows[x.i][M.cep]) + '</td><td>' + pill(esc(x.st), cls[x.st] || "bad") + '</td><td>' + esc(x.sug) + '</td><td>' + esc(x.end) + '</td><td>' + esc(x.obs) + '</td></tr>').join("") +
+    '</tbody></table>' : '<p class="hint">Todos os CEPs da planilha são válidos.</p>';
+  $("planDl").hidden = false;
+}
+function planBaixar(){
+  const out = PLAN.rows.map((r, i) => Object.assign({}, r, { "Situação do CEP": PLAN.res[i].st, "CEP sugerido": PLAN.res[i].sug, "Logradouro sugerido": PLAN.res[i].sugNome || "", "Similaridade (%)": PLAN.res[i].sim || "", "Endereço encontrado": PLAN.res[i].end, "Observação": PLAN.res[i].obs }));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(out), "CEPs validados");
+  XLSX.writeFile(wb, "ceps-validados.xlsx");
+}
+$("planFile").addEventListener("change", ev => { if (ev.target.files[0]) planLoad(ev.target.files[0]); });
+$("planRun").addEventListener("click", planRun);
+$("planDl").addEventListener("click", planBaixar);
+$("planAll").addEventListener("change", planRender);
+
+/* ---------- Handlers: busca endereço ---------- */
+function fillUfSelect(sel, withAny){
+  sel.innerHTML = (withAny ? '<option value="">Todas as UFs</option>' : "") +
+    UFS.map(([s, n]) => '<option value="' + s + '">' + s + " — " + n + '</option>').join("");
+}
+fillUfSelect($("ufSelect"), false);
+fillUfSelect($("ufRangeSelect"), false);
+fillUfSelect($("ufLocSelect"), false);
+
+$("endForm").addEventListener("submit", (ev) => { ev.preventDefault(); runAddressSearch(0); });
+["cidadeInput","ruaInput"].forEach(id => $(id).addEventListener("input", () => { $("endMsg").textContent = ""; }));
+
+async function runAddressSearch(page){
+  const params = {
+    uf: $("ufSelect").value,
+    localidade: $("cidadeInput").value.trim(),
+    logradouro: $("ruaInput").value.trim(),
+    bairro: $("bairroInput").value.trim(),
+    tipoCEP: $("tipoCepSelect").value,
+    tipoLogradouro: $("tipoLogInput").value.trim(),
+    cepInicial: $("cepIniInput").value.replace(/\D/g, ""),
+    cepFinal: $("cepFinInput").value.replace(/\D/g, "")
+  };
+  lastEndParams = params;
+  const msg = $("endMsg");
+  const btn = $("endBtn");
+  btn.disabled = true;
+  btn.innerHTML = '<svg class="spin" width="17" height="17" aria-hidden="true"><use href="#i-layers"/></svg>Pesquisando…';
+  msg.textContent = "";
+  showSkeleton();
+  try {
+    const res = await searchAddress(Object.assign({}, params, { page: page || 0 }));
+    endPage = { page: res.page, known: res.known, totalElements: res.totalElements, totalPages: res.totalPages };
+    renderList(res);
+    if (res.items.length) {
+      bumpStats();
+      const label = [params.localidade || params.logradouro || params.bairro, params.uf].filter(Boolean).join(" / ");
+      addHistory({ tipo: "end", label: label || "Filtros combinados", sub: res.items.length + " resultado(s) — " + res.fonte, params: params });
+    }
+  } catch(err) {
+    showError(err);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = icon("search", 17) + "Pesquisar endereços";
+  }
+}
+
+/* ---------- Estados visuais ---------- */
+function showSkeleton(){
+  const sec = $("resultSection");
+  sec.hidden = false;
+  const sk = Array.from({ length: 6 }, () =>
+    '<div class="kv"><span class="skeleton" style="width:17px;height:17px"></span><div class="kv-body"><span class="skeleton" style="width:90px;height:10px;display:block"></span><div style="height:4px"></div><span class="skeleton" style="width:65%;height:13px;display:block"></span></div></div>').join("");
+  sec.innerHTML = '<div class="card sk-card"><div class="result-head"><span class="skeleton" style="width:180px;height:18px"></span></div><dl class="kv-grid">' + sk + '</dl></div>';
+  sec.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+function showError(err){
+  const sec = $("resultSection");
+  const kind = netKind(err);
+  sec.hidden = false;
+  sec.innerHTML = '<div class="status ' + (kind ? "info" : "error") + '">' + icon(kind ? "info" : "alert", 19) +
+    '<div><span class="st-title">' + (kind ? NET_TITULOS[kind] : "Não foi possível concluir a consulta") + '</span>' +
+    esc((err && err.message) || "Erro inesperado.") +
+    (kind ? connHelpButtons() : ' <button class="btn btn-ghost btn-sm js-open-cfg" type="button" style="margin-top:8px">Abrir credenciais da API</button>') +
+    '</div></div>';
+}
+function bumpStats(){
+  stats.count += 1;
+  $("statCount").textContent = stats.count;
+  try { localStorage.setItem(LS.stats, JSON.stringify(stats)); } catch(e){}
+}
+
+/* ---------- Histórico ---------- */
+function addHistory(item){
+  history = history.filter(h => !(h.tipo === item.tipo && JSON.stringify(h.params) === JSON.stringify(item.params)));
+  item.id = Date.now() + ":" + Math.random().toString(36).slice(2, 7);
+  item.ts = Date.now();
+  history.unshift(item);
+  if (history.length > HISTORY_MAX) history = history.slice(0, HISTORY_MAX);
+  try { localStorage.setItem(LS.history, JSON.stringify(history)); } catch(e){}
+  renderHistory();
+}
+function renderHistory(){
+  const grid = $("histGrid");
+  const list = history.filter(h => h.tipo === telaTipo);
+  $("histCount").textContent = String(list.length);
+  $("histClear").hidden = list.length === 0;
+  if (!list.length) {
+    grid.innerHTML = '<div class="hist-empty">Nenhuma consulta ainda.</div>';
+    return;
+  }
+  grid.innerHTML = list.map(h =>
+    '<div class="hist-item">' +
+      '<div style="color:var(--primary);flex:0 0 auto">' + icon(h.tipo === "cep" ? "hash" : (h.tipo === "rastro" ? "map" : "road"), 17) + '</div>' +
+      '<button class="hist-main" type="button" data-id="' + h.id + '">' +
+        '<span class="hi-type">' + (h.tipo === "cep" ? "CEP" : (h.tipo === "rastro" ? "Rastreio" : "Endereço")) + '</span>' +
+        '<div class="hi-label">' + esc(h.label) + '</div>' +
+        '<div class="hi-sub">' + esc(h.sub || "") + '</div>' +
+      '</button>' +
+      '<button class="btn-copy" type="button" data-del="' + h.id + '" aria-label="Remover do histórico">' + icon("trash", 15) + '</button>' +
+    '</div>').join("");
+  grid.querySelectorAll(".hist-main").forEach(b => b.addEventListener("click", () => {
+    const h = history.find(x => x.id === b.dataset.id);
+    if (!h) return;
+    if (h.tipo === "rastro") {
+      selectTab("tabRastro");
+      $("rastroInput").value = (h.params.codigos || []).join("\n");
+      $("rastroRes").value = h.params.resultado || "T";
+      runRastro();
+      return;
+    }
+    if (h.tipo === "cep") {
+      selectTab("tabCep");
+      $("cepInput").value = fmtCEP(h.params.cep);
+      runCepSearch();
+    } else {
+      selectTab("tabEnd");
+      const p = h.params;
+      $("ufSelect").value = p.uf || "";
+      $("cidadeInput").value = p.localidade || "";
+      $("ruaInput").value = p.logradouro || "";
+      $("bairroInput").value = p.bairro || "";
+      $("tipoCepSelect").value = p.tipoCEP || "";
+      $("tipoLogInput").value = p.tipoLogradouro || "";
+      $("cepIniInput").value = p.cepInicial || "";
+      $("cepFinInput").value = p.cepFinal || "";
+      runAddressSearch(0);
+    }
+  }));
+  grid.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", () => {
+    history = history.filter(x => x.id !== b.dataset.del);
+    try { localStorage.setItem(LS.history, JSON.stringify(history)); } catch(e){}
+    renderHistory();
+  }));
+}
+$("histClear").addEventListener("click", () => {
+  history = history.filter(h => h.tipo !== telaTipo);
+  try { localStorage.setItem(LS.history, JSON.stringify(history)); } catch(e){}
+  renderHistory();
+  toast("Histórico removido.");
+});
+
+/* ---------- Recursos da API oficial ---------- */
+$("ufRangeBtn").addEventListener("click", async () => {
+  const uf = $("ufRangeSelect").value;
+  const out = $("ufRangeOut");
+  out.innerHTML = '<span class="skeleton" style="width:100%;height:38px;display:block"></span>';
+  try {
+    const r = await correiosGet("/cep/v1/ufs/" + uf);
+    const d = r.data;
+    const faixas = d.faixas || [];
+    out.innerHTML =
+      '<p style="margin:0 0 8px;font-size:.9rem"><strong>' + esc(d.nome || uf) + '</strong> (' + esc(d.uf || uf) + ') — ' + faixas.length + ' faixa(s) de CEP:</p>' +
+      '<table class="range-table"><thead><tr><th scope="col">CEP inicial</th><th scope="col">CEP final</th></tr></thead><tbody>' +
+      faixas.map(f => '<tr><td class="mono">' + esc(fmtCEP(f.cepInicial)) + '</td><td class="mono">' + esc(fmtCEP(f.cepFinal)) + '</td></tr>').join("") +
+      '</tbody></table>';
+  } catch(err) { out.innerHTML = errBox(err); }
+});
+$("ufLocBtn").addEventListener("click", async () => {
+  const uf = $("ufLocSelect").value;
+  const out = $("ufLocOut");
+  out.innerHTML = '<span class="skeleton" style="width:100%;height:38px;display:block"></span>';
+  try {
+    const r = await correiosGet("/cep/v1/localidades/" + uf + "?size=200");
+    const d = r.data;
+    const items = Array.isArray(d) ? d : (d.content || d.itens || d.items || []);
+    if (!items.length) { out.innerHTML = '<div class="status info">' + icon("info", 18) + '<div>Nenhuma localidade retornada para esta UF.</div></div>'; return; }
+    const TIPO_LOC = { M: "Município", D: "Distrito", P: "Povoado" };
+    const COD = { S: "codificada por logradouro", N: "CEP único", E: "em codificação", I: "herda codificação", T: "todas" };
+    out.innerHTML = '<div class="loc-list">' + items.map(l =>
+      '<div class="loc-item"><span><strong>' + esc(l.nome || l.localidade || "—") + '</strong></span>' +
+      '<span class="tipo">' + esc(TIPO_LOC[l.tipo] || l.tipo || "") + (l.codificada ? " · " + (COD[l.codificada] || l.codificada) : "") + '</span></div>').join("") + '</div>' +
+      (items.length >= 200 ? '<p style="margin:8px 0 0;font-size:.78rem;color:var(--muted)">Lista limitada a 200 registros por página.</p>' : "");
+  } catch(err) { out.innerHTML = errBox(err); }
+});
+$("dnecBtn").addEventListener("click", async () => {
+  const out = $("dnecOut");
+  out.innerHTML = '<span class="skeleton" style="width:100%;height:38px;display:block"></span>';
+  try {
+    const r = await correiosGet("/cep/v1/atualizacao");
+    const d = r.data;
+    const dataStr = d && (d.ultimaAtualizacao || d.dataAtualizacao || d.dataHora || d.atualizadoEm || d.data);
+    out.innerHTML = '<div class="status info">' + icon("info", 19) +
+      '<div><span class="st-title">Última atualização do DNEC</span>' +
+      (dataStr ? esc(String(dataStr))
+        : 'Resposta da API:</div></div><details class="raw"><summary>JSON bruto</summary><pre>' + esc(JSON.stringify(d, null, 2)) + '</pre></details>') +
+      '</div></div>';
+  } catch(err) { out.innerHTML = errBox(err); }
+});
+function errBox(err){
+  const kind = netKind(err);
+  return '<div class="status ' + (kind ? "info" : "error") + '">' + icon(kind ? "info" : "alert", 19) +
+    '<div><span class="st-title">' + (kind ? NET_TITULOS[kind] : "Erro na chamada") + '</span>' +
+    esc(err && err.message || "Erro inesperado.") +
+    (kind ? connHelpButtons() : "") +
+    '</div></div>';
+}
+
+/* ---------- Configurações (credenciais da API) ---------- */
+const dlg = $("settingsDlg");
+function currentAuthMode(){
+  const r = document.querySelector('input[name="authModeRadio"]:checked');
+  return r ? r.value : "contrato";
+}
+function openSettings(){
+  settings.proxy = "https://buscacep.rafinha9731-rc.workers.dev{path}";
+  document.querySelectorAll('input[name="authModeRadio"]').forEach(r => { r.checked = r.value === settings.authMode; });
+  $("cfgIdCorreios").value = settings.idCorreios || "";
+  $("cfgCodigo").value = sessionSecrets.codigoAcesso || settings.codigoAcesso || "";
+  $("cfgNumero").value = settings.numero || "";
+  $("cfgDr").value = settings.dr || "";
+  $("cfgRemember").checked = !!settings.remember;
+  $("cfgToken").value = settings.token || "";
+  $("cfgProxy").value = settings.proxy || "https://buscacep.rafinha9731-rc.workers.dev{path}";
+  document.querySelectorAll('input[name="proxyModeRadio"]').forEach(r => { r.checked = r.value === deriveProxyMode(); });
+  $("proxyPingOut").hidden = true;
+  syncProxyBlocks();
+  $("testOut").className = "test-out"; $("testOut").innerHTML = "";
+  syncCfgRows();
+  dlg.showModal();
+}
+function syncCfgRows(){
+  const mode = currentAuthMode();
+  const tokenMode = mode === "token";
+  $("cfgUserRow").hidden = tokenMode;
+  $("cfgContratoRow").hidden = mode !== "contrato";
+  $("cfgTokenRow").hidden = !tokenMode;
+}
+document.querySelectorAll('input[name="authModeRadio"]').forEach(r => r.addEventListener("change", syncCfgRows));
+$("settingsClose").addEventListener("click", () => dlg.close());
+$("settingsBtn").addEventListener("click", openSettings);
+/* ---------- Modos de conexão (passo 3) ---------- */
+function proxyModeSel(){
+  const r = document.querySelector('input[name="proxyModeRadio"]:checked');
+  return r ? r.value : "local";
+}
+function deriveProxyMode(){
+  const p = $("cfgProxy").value.trim();
+  if (!p) return "none";
+  if (/^\/api\/correios/i.test(p)) return "interno";
+  if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i.test(p)) return "local";
+  return "custom";
+}
+function setProxyRadio(v){
+  document.querySelectorAll('input[name="proxyModeRadio"]').forEach(r => { r.checked = r.value === v; });
+}
+function syncProxyBlocks(){
+  const m = proxyModeSel();
+  $("pxInternoBlock").hidden = m !== "interno";
+  $("pxLocalBlock").hidden = m !== "local";
+  $("pxCustomBlock").hidden = m !== "custom";
+  $("pxNoneBlock").hidden = m !== "none";
+}
+document.querySelectorAll('input[name="proxyModeRadio"]').forEach(r => r.addEventListener("change", () => {
+  const m = proxyModeSel();
+  if (m === "interno") $("cfgProxy").value = "/api/correios?url={url}";
+  if (m === "local" && !/^https?:\/\/(localhost|127\.0\.0\.1)/i.test($("cfgProxy").value.trim()))
+    $("cfgProxy").value = "http://localhost:9876/{url}";
+  if (m === "none") $("cfgProxy").value = "";
+  syncProxyBlocks();
+}));
+$("proxyLocal").addEventListener("click", () => {
+  $("cfgProxy").value = "http://localhost:9876/{url}";
+  setProxyRadio("local");
+  syncProxyBlocks();
+  toast("Proxy local configurado. Baixe o arquivo no passo 3, execute-o e clique em Verificar.");
+});
+$("proxyPing").addEventListener("click", pingLocalProxy);
+$("proxyInterno").addEventListener("click", () => {
+  $("cfgProxy").value = "/api/correios?url={url}";
+  setProxyRadio("interno");
+  syncProxyBlocks();
+  toast("Proxy interno configurado — nada para instalar no computador. Use o passo 4 para testar.");
+});
+function pxInternoStatusUI(ok){
+  const badge = $("pxInternoBadge"), out = $("pxInternoOut");
+  if (badge) { badge.textContent = ok ? "disponível" : "indisponível aqui"; badge.className = ok ? "badge green" : "badge amber"; }
+  if (out) {
+    out.hidden = false;
+    out.className = ok ? "px-out ok" : "px-out fail";
+    out.innerHTML = ok
+      ? icon("check", 16) + '<div><strong>Proxy interno ativo neste ambiente.</strong> Nada para instalar: mantenha esta opção marcada e siga para o passo 4.</div>'
+      : icon("alert", 16) + '<div><strong>Proxy interno indisponível neste endereço.</strong> Ele só existe quando o sistema é aberto pelo link do ambiente (preview). Se você abriu o arquivo HTML direto do computador, use a opção 2 (Cloudflare Worker — nada para instalar) ou a 3 (proxy local, se puder executar programas).</div>';
+  }
+}
+async function probeProxyInterno(){
+  try {
+    const alvo = encodeURIComponent("https://api.correios.com.br/cep/v1/ufs/AC");
+    const r = await fetch("/api/correios?url=" + alvo);
+    const ok = r.headers.get("x-correios-proxy") === "1";
+    proxyInternoOK = ok;
+    $("proxyInterno").style.display = ok ? "" : "none";
+    pxInternoStatusUI(ok);
+  } catch(e) {
+    proxyInternoOK = false;
+    $("proxyInterno").style.display = "none";
+    pxInternoStatusUI(false);
+  }
+}
+function bindEye(btnId, inputId){
+  $(btnId).addEventListener("click", () => {
+    const inp = $(inputId);
+    inp.type = inp.type === "password" ? "text" : "password";
+    $(btnId).setAttribute("aria-pressed", inp.type === "text" ? "true" : "false");
+  });
+}
+function readFormSettings(){
+  return {
+    env: "https://api.correios.com.br",
+    authMode: currentAuthMode(),
+    idCorreios: $("cfgIdCorreios").value.trim(),
+    codigoAcesso: $("cfgCodigo").value,
+    numero: $("cfgNumero").value.trim(),
+    dr: $("cfgDr").value.trim(),
+    remember: $("cfgRemember").checked, token: $("cfgToken").value.trim(),
+    proxy: "https://buscacep.rafinha9731-rc.workers.dev{path}"
+  };
+}
+$("settingsSave").addEventListener("click", () => {
+  settings.authMode = currentAuthMode();
+  settings.idCorreios = $("cfgIdCorreios").value.trim();
+  settings.remember = $("cfgRemember").checked;
+  settings.codigoAcesso = $("cfgCodigo").value;
+  sessionSecrets.codigoAcesso = "";
+  settings.numero = $("cfgNumero").value.trim();
+  settings.dr = $("cfgDr").value.trim();
+  settings.token = $("cfgToken").value.trim();
+  settings.proxy = "https://buscacep.rafinha9731-rc.workers.dev{path}";
+  sessionSecrets.token = ""; sessionSecrets.tokenExp = 0;
+  saveSettings();
+  refreshProviderUI();
+  dlg.close();
+  toast("Credenciais salvas — consultas ativas na API oficial dos Correios.");
+});
+$("testConnBtn").addEventListener("click", async () => {
+  const b = $("testConnBtn");
+  const out = $("testOut");
+  const backup = JSON.parse(JSON.stringify(settings));
+  const backupCode = sessionSecrets.codigoAcesso, backupToken = sessionSecrets.token, backupExp = sessionSecrets.tokenExp;
+  b.disabled = true;
+  b.innerHTML = '<svg class="spin" width="16" height="16" aria-hidden="true"><use href="#i-layers"/></svg>Testando…';
+  let autoProxy = false;
+  if (!$("cfgProxy").value.trim() && proxyInternoOK) {
+    $("cfgProxy").value = "/api/correios?url={url}";
+    autoProxy = true;
+  }
+  out.className = "test-out show";
+  out.innerHTML = '<svg class="spin" width="17" height="17" aria-hidden="true"><use href="#i-layers"/></svg>' +
+    '<div><span class="st-title">Testando com os dados digitados…</span>Validando a forma de autenticação selecionada e consultando o CEP 01001-000' +
+    (autoProxy ? ' via proxy interno (preenchido no passo 3).' : '.') + '</div>';
+  const etapas = [];
+  try {
+    settings = readFormSettings();
+    sessionSecrets.token = ""; sessionSecrets.tokenExp = 0;
+    if (settings.authMode !== "token") {
+      const t = await generateCorreiosToken(settings);
+      etapas.push("① Token gerado na API oficial" + (t.exp ? " — válido até " + new Date(t.exp).toLocaleString("pt-BR") : "") + ".");
+    } else {
+      if (!settings.token) throw Object.assign(new Error("Cole o token no campo Token Bearer (passo 2)."), { friendly: true });
+      etapas.push("① Usando o token informado no passo 2.");
+    }
+    const n = await searchCEP("01001000");
+    etapas.push("② Consulta real concluída: " + [n.logradouro, n.bairro, [n.localidade, n.uf].filter(Boolean).join("/")].filter(Boolean).join(" · ") + ".");
+    out.className = "test-out show ok";
+    out.innerHTML = icon("check", 18) +
+      '<div><span class="st-title">Conexão OK — a API oficial dos Correios aceitou suas credenciais!</span>' +
+      esc(etapas.join(" ")) +
+      (autoProxy ? '<br>Proxy interno do ambiente aplicado ao passo 3.' : '') +
+      '<br>Clique em <strong>Salvar e usar</strong> para aplicar estas credenciais nas consultas.</div>';
+    toast("Conexão testada com sucesso — API oficial dos Correios.");
+  } catch(err) {
+    const kind = netKind(err);
+    out.className = "test-out show err";
+    out.innerHTML = icon("alert", 18) +
+      '<div><span class="st-title">' + (kind ? NET_TITULOS[kind] : "Não foi possível conectar") + '</span>' +
+      esc((err && err.message) || "Erro desconhecido.") +
+      (etapas.length ? '<br><em>Concluído antes do erro: ' + esc(etapas.join(" ")) + '</em>' : '') +
+      (kind === "cors"
+        ? '<br><div class="btn-row" style="margin-top:10px">' + (proxyInternoOK ? '<button class="btn btn-ghost btn-sm js-setinterno-retest" type="button">' + icon("check", 15) + 'Usar proxy interno e testar de novo</button>' : '') + '<button class="btn btn-ghost btn-sm js-setlocal-retest" type="button">' + icon("check", 15) + 'Proxy local e testar de novo</button></div><p class="field-help" style="margin-top:8px">Não pode executar programas neste computador? No passo 3, use a opção 1 (link do ambiente) ou a 2 (Cloudflare Worker pelo navegador) — nada para instalar.</p>'
+        : (kind === "local-down"
+          ? '<br><div class="btn-row" style="margin-top:10px"><button class="btn btn-ghost btn-sm js-setlocal-retest" type="button">' + icon("check", 15) + 'Testar de novo</button></div>'
+          : '')) +
+      '</div>';
+    toast("Falha no teste de conexão.", "err");
+  } finally {
+    settings = backup;
+    sessionSecrets.codigoAcesso = backupCode; sessionSecrets.token = backupToken; sessionSecrets.tokenExp = backupExp;
+    b.disabled = false;
+    b.innerHTML = icon("search", 16) + "Testar conexão agora";
+  }
+});
+
+/* ---------- Inicialização ---------- */
+(function init(){
+  let firstRun = false;
+  try { firstRun = !localStorage.getItem(LS.settings); } catch(e){}
+  loadState();
+  settings.proxy = "https://buscacep.rafinha9731-rc.workers.dev{path}";
+  let theme = null;
+  try { theme = localStorage.getItem(LS.theme); } catch(e){}
+  applyTheme(theme || (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+  $("statCount").textContent = stats.count;
+  refreshProviderUI();
+  renderHistory();
+  bindEye("cfgCodigoEye", "cfgCodigo");
+  bindEye("cfgTokenEye", "cfgToken");
+  document.querySelectorAll(".gw-copy").forEach(b => b.addEventListener("click", () => {
+    const box = b.closest(".gw-example");
+    const pre = box && box.querySelector("pre");
+    if (pre) copyText(pre.textContent, b);
+  }));
+  document.addEventListener("click", (ev) => {
+    if (!ev.target || !ev.target.closest) return;
+    if (ev.target.closest(".js-open-cfg")) { openSettings(); return; }
+    if (ev.target.closest(".js-dl-proxy-py")) { downloadFile("proxy-correios.py", proxySrc("srcProxyPy"), "text/x-python;charset=utf-8"); return; }
+    if (ev.target.closest(".js-dl-proxy-js")) { downloadFile("proxy-correios.js", proxySrc("srcProxyJs"), "text/javascript;charset=utf-8"); return; }
+    if (ev.target.closest(".js-setlocal-retest")) {
+      $("cfgProxy").value = "http://localhost:9876/{url}";
+      setProxyRadio("local");
+      syncProxyBlocks();
+      $("testConnBtn").click();
+      return;
+    }
+    if (ev.target.closest(".js-setinterno-retest")) {
+      $("cfgProxy").value = "/api/correios?url={url}";
+      setProxyRadio("interno");
+      syncProxyBlocks();
+      if (dlg.open) { $("testConnBtn").click(); }
+      else {
+        settings.proxy = "/api/correios?url={url}";
+        saveSettings();
+        refreshProviderUI();
+        toast("Proxy interno aplicado e salvo — repita a consulta.");
+      }
+      return;
+    }
+  });
+  if (firstRun) saveSettings();
+  if (firstRun) openSettings();
+  probeProxyInterno().then(() => {
+    if (firstRun || settings.proxy) return;
+    if (proxyInternoOK) {
+      settings.proxy = "/api/correios?url={url}";
+      saveSettings();
+      if (dlg.open) { $("cfgProxy").value = settings.proxy; setProxyRadio("interno"); syncProxyBlocks(); }
+      toast("Proxy interno deste ambiente aplicado automaticamente — nada para instalar no computador (ajustável no passo 3).");
+    }
+  });
+})();
+selectTab("tabCep");
+</script>
+</body>
+</html>
